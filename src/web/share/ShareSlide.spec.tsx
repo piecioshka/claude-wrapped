@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider } from '../i18n/index.tsx';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n/index.tsx';
 import { testReport } from '../test-report.ts';
 import { drawCard } from './draw-card.ts';
 import { ShareSlide } from './ShareSlide.tsx';
@@ -90,5 +90,67 @@ describe('ShareSlide', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
     await waitFor(() => expect(saved).toEqual(['claude-wrapped-2026.png']));
     expect(drawnProjects()).toEqual([]);
+  });
+
+  describe('when something fails', () => {
+    const complaint = /Could not make the card/;
+
+    it('tells the user when the picture cannot be drawn for the preview', async () => {
+      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
+      show();
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toMatch(complaint);
+      expect(alert.textContent).toMatch(/try again|reload/i);
+    });
+
+    it('tells the user when the download cannot be drawn', async () => {
+      show();
+      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
+      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(complaint);
+      expect(saved).toEqual([]);
+    });
+
+    it('tells the user when the browser makes no file', async () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+        (callback) => callback(null),
+      );
+      show();
+      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(complaint);
+      expect(saved).toEqual([]);
+    });
+
+    it('clears the message after the next success', async () => {
+      show();
+      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
+      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+      await screen.findByRole('alert');
+      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('speaks Polish when that language is saved', async () => {
+      localStorage.setItem(LANG_STORAGE_KEY, 'pl');
+      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
+      show();
+      expect((await screen.findByRole('alert')).textContent).toMatch(
+        /Nie udało się/,
+      );
+      localStorage.clear();
+    });
+  });
+
+  describe('text version of the card', () => {
+    it('follows the privacy switch', () => {
+      show();
+      expect(document.body.textContent).not.toContain('acme-api');
+      expect(document.body.textContent).toContain('864 sessions');
+      fireEvent.click(screen.getByRole('switch'));
+      expect(document.body.textContent).toContain('acme-api');
+      fireEvent.click(screen.getByRole('switch'));
+      expect(document.body.textContent).not.toContain('acme-api');
+    });
   });
 });

@@ -1,8 +1,10 @@
+import { APP } from '../../shared/app.ts';
 import type { ArchetypeId, WrappedReport } from '../../shared/report.ts';
 import type { I18n } from '../i18n/index.tsx';
 
 const TOP_PROJECTS = 3;
 const LONGEST_NAME = 22;
+const LONGEST_MODEL = 24;
 
 export interface CardStat {
   value: string;
@@ -22,10 +24,8 @@ export interface CardModel {
   command: string;
 }
 
-function shorten(name: string): string {
-  return name.length > LONGEST_NAME
-    ? `${name.slice(0, LONGEST_NAME - 1)}…`
-    : name;
+function shorten(name: string, longest: number): string {
+  return name.length > longest ? `${name.slice(0, longest - 1)}…` : name;
 }
 
 /** A label can be a whole path; only its last segment is fit for strangers. */
@@ -33,9 +33,11 @@ function projectNames({ projects }: WrappedReport): string[] {
   const names = projects.map(
     ({ name }) => name.split(/[\\/]/).filter(Boolean).at(-1) ?? '',
   );
-  return [...new Set(names.filter(Boolean))]
-    .slice(0, TOP_PROJECTS)
-    .map(shorten);
+  // Two long names can start alike, so duplicates go after shortening.
+  const short = names
+    .filter(Boolean)
+    .map((name) => shorten(name, LONGEST_NAME));
+  return [...new Set(short)].slice(0, TOP_PROJECTS);
 }
 
 function cardStats(report: WrappedReport, i18n: I18n): CardStat[] {
@@ -51,7 +53,7 @@ function cardStats(report: WrappedReport, i18n: I18n): CardStat[] {
     ] as const
   ).filter(([, count]) => count > 0);
   const favorite = models.slice(0, 1).map(({ name }) => ({
-    value: name,
+    value: shorten(name, LONGEST_MODEL),
     label: i18n.t('share.model'),
   }));
   return [
@@ -80,6 +82,6 @@ export function cardModel(
     projectsLabel: i18n.t('share.projects'),
     projects: showProjects ? projectNames(report) : [],
     invitation: i18n.t('share.invitation'),
-    command: 'npx github:piecioshka/claude-wrapped',
+    command: APP.command,
   };
 }

@@ -1,11 +1,12 @@
+import { APP } from '../../shared/app.ts';
 import type { Messages } from './en.ts';
 
 export const pl: Messages & Record<string, string> = {
-  'app.name': 'Claude Wrapped',
+  'app.name': APP.name,
   'topbar.language': 'Język: polski. Przełącz na English',
   'topbar.themeToDark': 'Przełącz na ciemny motyw',
   'topbar.themeToLight': 'Przełącz na jasny motyw',
-  'topbar.github': 'Claude Wrapped na GitHubie',
+  'topbar.github': `${APP.name} na GitHubie`,
   'story.label': 'Twój rok z Claude Code',
   'story.progress': 'Slajd {current} z {total}',
   'story.previous': 'Wstecz',
@@ -148,6 +149,8 @@ export const pl: Messages & Record<string, string> = {
   'share.switch': 'Pokaż nazwy projektów',
   'share.download': 'Pobierz PNG',
   'share.preview': 'Podgląd karty',
+  'share.error':
+    'Nie udało się przygotować karty. Spróbuj jeszcze raz albo odśwież stronę.',
   'share.title': 'Mój rok {year} z Claude Code',
   'share.titleWithoutYear': 'Mój rok z Claude Code',
   'share.books.one': 'książka tekstu',

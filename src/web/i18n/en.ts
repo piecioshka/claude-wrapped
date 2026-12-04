@@ -1,9 +1,11 @@
+import { APP } from '../../shared/app.ts';
+
 export const en = {
-  'app.name': 'Claude Wrapped',
+  'app.name': APP.name,
   'topbar.language': 'Language: English. Switch to Polski',
   'topbar.themeToDark': 'Switch to dark theme',
   'topbar.themeToLight': 'Switch to light theme',
-  'topbar.github': 'Claude Wrapped on GitHub',
+  'topbar.github': `${APP.name} on GitHub`,
   'story.label': 'Your year with Claude Code',
   'story.progress': 'Slide {current} of {total}',
   'story.previous': 'Previous',
@@ -119,6 +121,7 @@ export const en = {
   'share.switch': 'Show project names',
   'share.download': 'Download PNG',
   'share.preview': 'Preview of the card',
+  'share.error': 'Could not make the card. Try again, or reload the page.',
   'share.title': 'My {year} with Claude Code',
   'share.titleWithoutYear': 'My year with Claude Code',
   'share.books.one': 'book of text',

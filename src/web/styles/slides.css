@@ -587,6 +587,13 @@
   cursor: pointer;
 }
 
+.share-error {
+  max-width: 24em;
+  margin: 0;
+  font-size: var(--poster-note-size);
+  font-weight: 700;
+}
+
 .share-switch-track {
   --knob: var(--ink);
 

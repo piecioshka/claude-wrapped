@@ -1,9 +1,8 @@
 import { Moon, Sun } from 'lucide-react';
+import { APP } from '../../shared/app.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { GithubIcon } from './GithubIcon.tsx';
-
-export const REPOSITORY_URL = 'https://github.com/piecioshka/claude-wrapped';
 
 export function Topbar() {
   const { t, lang, setLang } = useI18n();
@@ -49,7 +48,7 @@ export function Topbar() {
         </button>
         <a
           className="icon-button"
-          href={REPOSITORY_URL}
+          href={APP.repositoryUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t('topbar.github')}

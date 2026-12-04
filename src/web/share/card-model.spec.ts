@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { WrappedReport } from '../../shared/report.ts';
 import { I18nProvider, LANG_STORAGE_KEY, useI18n } from '../i18n/index.tsx';
 import { testReport } from '../test-report.ts';
+import { APP } from '../../shared/app.ts';
 import { cardModel, type CardModel } from './card-model.ts';
 
 function model(
@@ -87,5 +88,26 @@ describe('cardModel', () => {
     expect(stats({ books: 1 })).toContain('1 książka tekstu');
     expect(stats({ books: 3 })).toContain('3 książki tekstu');
     expect(stats({ books: 5 })).toContain('5 książek tekstu');
+  });
+
+  it('drops names that become equal after shortening', () => {
+    const start = 'a-very-long-project-name-';
+    const projects = [`${start}one`, `${start}two`, 'acme-web'].map((name) => ({
+      name,
+      count: 1,
+    }));
+    const names = model({ projects }, true).projects;
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toHaveLength(2);
+  });
+
+  it('shortens a very long model name', () => {
+    const name = 'a-model-with-an-unreasonably-long-identifier-v2';
+    const card = model({ models: [{ name, count: 1 }] });
+    expect(card.stats.at(-1)?.value.length).toBeLessThanOrEqual(24);
+  });
+
+  it('keeps the app facts in one place', () => {
+    expect(model().command).toBe(APP.command);
   });
 });

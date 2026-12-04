@@ -13,7 +13,7 @@ export interface StorySlide {
 }
 
 const INTERACTIVE =
-  'button, a, input, select, textarea, label, dialog, summary, canvas';
+  'button, a, input, select, textarea, label, dialog, summary, [data-story-ignore]';
 
 /** Left third goes back, the rest goes forward; controls keep their own click. */
 function sideOf(event: MouseEvent<HTMLElement>): 'back' | 'forward' | null {

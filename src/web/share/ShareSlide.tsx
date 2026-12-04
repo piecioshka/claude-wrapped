@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { WrappedReport } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { cardModel, type CardModel } from './card-model.ts';
@@ -12,44 +12,89 @@ async function printCard(model: CardModel): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
-async function saveCard(model: CardModel, fileName: string): Promise<void> {
-  const canvas = await printCard(model);
-  canvas.toBlob((blob) => {
-    if (!blob) {
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = fileName;
-    link.click();
-    // Safari still reads the address after the click.
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-  }, 'image/png');
+function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error('The browser made no PNG'));
+      }
+    }, 'image/png');
+  });
 }
 
-function CardPreview({ model, label }: { model: CardModel; label: string }) {
+async function saveCard(model: CardModel, fileName: string): Promise<void> {
+  const blob = await toPng(await printCard(model));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  link.click();
+  // Safari still reads the address after the click.
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+/** What the card shows, as text, so it follows the privacy switch. */
+function CardText({ model, id }: { model: CardModel; id: string }) {
+  return (
+    <div className="visually-hidden" id={id}>
+      <p>{model.title}</p>
+      <p>{model.hero.text}</p>
+      <ul>
+        {model.stats.map(({ value, label }) => (
+          <li key={label}>{`${value} ${label}`}</li>
+        ))}
+      </ul>
+      {model.projects.length > 0 && (
+        <p>{`${model.projectsLabel} ${model.projects.join(', ')}`}</p>
+      )}
+    </div>
+  );
+}
+
+function CardPreview({
+  model,
+  label,
+  textId,
+  onResult,
+}: {
+  model: CardModel;
+  label: string;
+  textId: string;
+  onResult: (failed: boolean) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     let current = true;
-    void printCard(model).then((card) => {
-      if (current) {
-        ref.current?.getContext('2d')?.drawImage(card, 0, 0);
-      }
-    });
+    printCard(model).then(
+      (card) => {
+        if (current) {
+          ref.current?.getContext('2d')?.drawImage(card, 0, 0);
+          onResult(false);
+        }
+      },
+      () => {
+        if (current) {
+          onResult(true);
+        }
+      },
+    );
     return () => {
       current = false;
     };
-  }, [model]);
+  }, [model, onResult]);
 
   return (
     <canvas
       className="share-card print"
+      data-story-ignore
       ref={ref}
       width={1080}
       height={1920}
       role="img"
       aria-label={label}
+      aria-describedby={textId}
     />
   );
 }
@@ -57,14 +102,28 @@ function CardPreview({ model, label }: { model: CardModel; label: string }) {
 export function ShareSlide({ report }: { report: WrappedReport }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const textId = useId();
   const [showProjects, setShowProjects] = useState(false);
+  const [failed, setFailed] = useState(false);
   const model = useMemo(
     () => cardModel(report, i18n, { showProjects }),
     [report, i18n, showProjects],
   );
+  const download = () => {
+    saveCard(model, `claude-wrapped-${report.year}.png`).then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
+  };
   return (
     <div className="poster poster-share">
-      <CardPreview model={model} label={t('share.preview')} />
+      <CardPreview
+        model={model}
+        label={t('share.preview')}
+        textId={textId}
+        onResult={setFailed}
+      />
+      <CardText model={model} id={textId} />
       <div className="share-text">
         <h2 className="poster-heading">{t('share.heading')}</h2>
         {report.projects.length > 0 && (
@@ -82,13 +141,16 @@ export function ShareSlide({ report }: { report: WrappedReport }) {
         <button
           type="button"
           className="poster-button share-download"
-          onClick={() =>
-            void saveCard(model, `claude-wrapped-${report.year}.png`)
-          }
+          onClick={download}
         >
           <Download className="icon" size={20} aria-hidden="true" />
           {t('share.download')}
         </button>
+        {failed && (
+          <p className="share-error" role="alert">
+            {t('share.error')}
+          </p>
+        )}
       </div>
     </div>
   );

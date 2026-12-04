@@ -15,7 +15,7 @@ const INVITATION = { ...COLUMN, y: 1468, height: 26 };
 const COMMAND = { ...COLUMN, y: 1522, height: 52 };
 const YEAR_BASELINE = 208;
 const ROW_HEIGHT = 50;
-const SMALLEST_ROW = 22;
+const SMALLEST_ROW = 26;
 
 type Context = CanvasRenderingContext2D;
 type Print = () => void;
@@ -140,7 +140,7 @@ export async function drawCard(
 ): Promise<void> {
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    return;
+    throw new Error('The canvas has no 2d context');
   }
   canvas.width = WIDTH;
   canvas.height = HEIGHT;

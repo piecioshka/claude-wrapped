@@ -1,3 +1,4 @@
+import { APP } from '../../src/shared/app.ts';
 import { expect, test, type Page } from '@playwright/test';
 
 const SLIDE_MS = 6000;
@@ -46,7 +47,7 @@ test.describe('topbar', () => {
     ]);
     await expect(
       page.getByRole('link', { name: 'Claude Wrapped on GitHub' }),
-    ).toHaveAttribute('href', 'https://github.com/piecioshka/claude-wrapped');
+    ).toHaveAttribute('href', APP.repositoryUrl);
   });
 
   test('saves the theme and the language', async ({ page }) => {
