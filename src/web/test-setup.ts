@@ -11,3 +11,6 @@ globalThis.ResizeObserver = class {
   unobserve(): void {}
   disconnect(): void {}
 };
+
+// jsdom has no canvas either, and says so on every call.
+HTMLCanvasElement.prototype.getContext = () => null;

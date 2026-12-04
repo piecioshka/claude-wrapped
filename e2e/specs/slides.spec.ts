@@ -11,6 +11,7 @@ const SLIDES = [
   'hours',
   'streak',
   'archetype',
+  'share',
 ];
 
 /** Reduced motion starts the story paused and shows the final values. */

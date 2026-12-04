@@ -1,5 +1,6 @@
 import type { WrappedReport } from '../../shared/report.ts';
 import type { I18n, MessageKey } from '../i18n/index.tsx';
+import { ShareSlide } from '../share/ShareSlide.tsx';
 import type { StorySlide } from '../story/Story.tsx';
 import { ActivitySlide } from './ActivitySlide.tsx';
 import { ArchetypeSlide } from './ArchetypeSlide.tsx';
@@ -74,6 +75,12 @@ const ENTRIES: Entry[] = [
     title: 'slide.archetype.title',
     hasData: (report) => report.archetype !== null,
     Poster: ArchetypeSlide,
+  },
+  {
+    id: 'share',
+    title: 'share.slide',
+    hasData: () => true,
+    Poster: ShareSlide,
   },
 ];
 

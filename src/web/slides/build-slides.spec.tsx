@@ -40,6 +40,7 @@ const ALL = [
   'hours',
   'streak',
   'archetype',
+  'share',
 ];
 
 describe('buildSlides', () => {
@@ -56,7 +57,7 @@ describe('buildSlides', () => {
     vi.unstubAllGlobals();
   });
 
-  it('gives the nine slides in order for a full report', () => {
+  it('gives the ten slides in order for a full report', () => {
     expect(ids(testReport())).toEqual(ALL);
   });
 

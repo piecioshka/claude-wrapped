@@ -114,6 +114,18 @@ export const en = {
     'There is always one more repository, and you want to see inside.',
   'archetype.explorer.evidence.one': 'You worked on {count} project.',
   'archetype.explorer.evidence.other': 'You worked on {count} projects.',
+  'share.slide': 'Your card',
+  'share.heading': 'Your year fits in one picture',
+  'share.switch': 'Show project names',
+  'share.download': 'Download PNG',
+  'share.preview': 'Preview of the card',
+  'share.title': 'My {year} with Claude Code',
+  'share.titleWithoutYear': 'My year with Claude Code',
+  'share.books.one': 'book of text',
+  'share.books.other': 'books of text',
+  'share.model': 'favorite model',
+  'share.projects': 'mostly on',
+  'share.invitation': 'Make your own',
 };
 
 export type Messages = typeof en;
