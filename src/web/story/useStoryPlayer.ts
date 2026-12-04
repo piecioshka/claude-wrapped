@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../motion/reduced-motion.ts';
 
 export const SLIDE_DURATION_MS = 6000;
 
@@ -9,20 +10,16 @@ interface Options {
 
 export interface StoryPlayer {
   index: number;
+  /** The viewer pressed pause. */
   paused: boolean;
+  /** Time on the slide stands still: paused, hidden tab or open dialog. */
+  held: boolean;
   isFirst: boolean;
   isLast: boolean;
   next: () => void;
   prev: () => void;
   goTo: (index: number) => void;
   togglePause: () => void;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 function useDocumentHidden(): boolean {
@@ -35,7 +32,7 @@ function useDocumentHidden(): boolean {
   return hidden;
 }
 
-function isFormControl(target: EventTarget | null): boolean {
+export function isFormControl(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||
@@ -57,7 +54,8 @@ export function useStoryPlayer({ count, dialogOpen }: Options): StoryPlayer {
   const [userPaused, setUserPaused] = useState(prefersReducedMotion);
   const hidden = useDocumentHidden();
   const index = Math.min(rawIndex, last);
-  const running = !userPaused && !hidden && !dialogOpen && index < last;
+  const held = userPaused || hidden || dialogOpen;
+  const running = !held && index < last;
   // Time left on the slide, so a pause resumes where it stopped.
   const remaining = useRef({ index: 0, ms: SLIDE_DURATION_MS });
 
@@ -115,6 +113,7 @@ export function useStoryPlayer({ count, dialogOpen }: Options): StoryPlayer {
   return {
     index,
     paused: userPaused,
+    held,
     isFirst: index === 0,
     isLast: index === last,
     next,

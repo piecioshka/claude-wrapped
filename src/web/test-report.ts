@@ -1,0 +1,40 @@
+import type { WrappedReport } from '../shared/report.ts';
+
+/** A complete invented report; tests override the fields they care about. */
+export function testReport(
+  overrides: Partial<WrappedReport> = {},
+): WrappedReport {
+  return {
+    year: 2026,
+    generatedAt: '2026-12-01T09:05:00',
+    sessions: 864,
+    activeDays: 142,
+    longestStreak: { days: 21, from: '2026-05-04', to: '2026-05-24' },
+    busiestDay: { date: '2026-07-14', sessions: 37 },
+    outputTokens: 34_317_420,
+    books: 286,
+    models: [
+      { name: 'Opus 5.5', count: 25_000_000 },
+      { name: 'Sonnet 5', count: 9_317_420 },
+    ],
+    hours: Array.from({ length: 24 }, (_, hour) => (hour === 14 ? 105 : 20)),
+    projects: [
+      { name: 'acme-api', count: 118 },
+      { name: 'acme-web', count: 64 },
+    ],
+    projectCount: 36,
+    tools: [
+      { name: 'Bash', count: 38_420 },
+      { name: 'Read', count: 7215 },
+    ],
+    skills: [{ name: 'brainstorming', count: 120 }],
+    agents: 1480,
+    archetype: 'marathoner',
+    coverage: {
+      activity: { from: '2026-01-02', to: '2026-11-28', activeDays: 142 },
+      usage: { from: '2026-01-03', to: '2026-11-29', activeDays: 141 },
+      transcripts: { from: '2026-10-01', to: '2026-11-30', activeDays: 40 },
+    },
+    ...overrides,
+  };
+}

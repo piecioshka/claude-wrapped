@@ -1,10 +1,9 @@
-/* Design tokens. The story area reads only these, so a new look replaces them. */
+/* Design tokens: the calm shell, and the inks of the posters. */
 :root {
   --topbar-height: 56px;
   --story-slide-duration: 6s;
 
-  --font-sans:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-sans: 'Anybody Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   --radius: 10px;
@@ -12,42 +11,50 @@
   --space-2: 8px;
   --space-3: 16px;
   --space-4: 24px;
-  --space-5: 40px;
 
-  --story-title-size: clamp(0.875rem, 2.5vw, 1.125rem);
-  --story-lead-size: clamp(2.25rem, 12vw, 5.5rem);
-  --story-note-size: clamp(1rem, 3vw, 1.5rem);
+  --poster-margin: clamp(16px, 2.5vw, 44px);
+  --poster-line-size: clamp(1.5rem, min(5.5vw, 7vh), 4.5rem);
+  --poster-note-size: clamp(1rem, min(2.4vw, 3vh), 1.625rem);
+  --ranked-size: clamp(1.125rem, min(5vw, 5vh), 3.25rem);
+  --story-foot: 56px;
+
+  /* The print shop: bright inks on one side, deep inks on the other. */
+  --marigold: #ffb51f;
+  --rose: #ff9fc8;
+  --sky: #9fd6ff;
+  --mint: #86dcb0;
+  --vermilion: #ff5a36;
+  --cobalt: #4572ea;
+  --ultramarine: #1d1496;
+  --wine: #5c0a2e;
+  --crimson: #8c1136;
+  --bottle: #063b32;
+  --fern: #0b5946;
+  --night: #24083f;
+  --plum: #5d1f7d;
 }
 
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-bg: #f6f5fb;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-text: #1b1630;
-  --color-muted: #5d5873;
-  --color-border: #d9d5e8;
-  --color-accent: #5b21b6;
+  --color-text: #24083f;
+  --color-muted: #5f4d73;
+  --color-border: #e6e0ec;
+  --color-accent: #1d1496;
   --color-accent-text: #ffffff;
-  --color-focus: #5b21b6;
-
-  --story-bg: var(--color-bg);
-  --story-fg: var(--color-text);
-  --story-muted: var(--color-muted);
-  --story-accent: var(--color-accent);
-  --story-track: #d9d5e8;
+  --color-focus: #1d1496;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #14111f;
-  --color-surface: #1e1a2e;
-  --color-text: #f1eefb;
-  --color-muted: #aaa4c2;
-  --color-border: #38324f;
-  --color-accent: #fde047;
-  --color-accent-text: #1b1630;
-  --color-focus: #fde047;
-
-  --story-track: #38324f;
+  --color-bg: #150526;
+  --color-surface: #150526;
+  --color-text: #f6effc;
+  --color-muted: #bcaacd;
+  --color-border: #3b2453;
+  --color-accent: #ffb51f;
+  --color-accent-text: #24083f;
+  --color-focus: #ffb51f;
 }

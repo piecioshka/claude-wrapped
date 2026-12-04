@@ -47,8 +47,8 @@ describe('useI18n', () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, 'pl');
     const { result } = renderHook(() => useI18n(), { wrapper });
     const forms = [1, 3, 5, 22].map((count) =>
-      result.current.plural('slide.sessions.count', count),
+      result.current.plural('slide.activity.sessions', count),
     );
-    expect(forms).toEqual(['1 sesja', '3 sesje', '5 sesji', '22 sesje']);
+    expect(forms).toEqual(['sesja', 'sesje', 'sesji', 'sesje']);
   });
 });

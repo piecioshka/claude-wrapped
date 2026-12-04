@@ -6,7 +6,7 @@ import { Story } from './Story.tsx';
 const SLIDES = ['one', 'two', 'three'].map((id) => ({
   id,
   title: `Title ${id}`,
-  render: () => <p>Body {id}</p>,
+  render: () => <h2>Body {id}</h2>,
 }));
 
 function setup() {
@@ -44,12 +44,12 @@ describe('Story', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the slide title as an h2 and its body', () => {
+  it('leaves the heading to the slide and names the progress by title', () => {
     setup();
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Title one' }),
-    ).toBeTruthy();
-    expect(screen.getByText('Body one')).toBeTruthy();
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual(['Body one']);
+    expect(screen.getByRole('button', { name: 'Title one' })).toBeTruthy();
   });
 
   it('goes back on the left third and forward on the rest', () => {
@@ -77,6 +77,16 @@ describe('Story', () => {
     expect(screen.getByText('Body one')).toBeTruthy();
   });
 
+  it('stops filling the progress while the tab is hidden', () => {
+    setup();
+    expect(document.querySelector('.story-paused')).toBeNull();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(document.querySelector('.story-paused')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    hidden.mockRestore();
+  });
+
   it('opens the shortcuts dialog with ? and holds the story while it is open', () => {
     vi.useFakeTimers();
     try {
@@ -86,6 +96,7 @@ describe('Story', () => {
       });
       const dialog = document.querySelector('dialog');
       expect(dialog?.hasAttribute('open')).toBe(true);
+      expect(document.querySelector('.story-paused')).toBeTruthy();
       act(() => vi.advanceTimersByTime(20_000));
       expect(screen.getByText('Body one')).toBeTruthy();
     } finally {

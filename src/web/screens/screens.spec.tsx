@@ -26,6 +26,12 @@ describe('screens', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it('says that it is scanning again while busy', () => {
+    wrap(<Empty directory="/work/.claude" busy onRetry={vi.fn()} />);
+    const busy = screen.getByRole('button', { name: 'Scanning again…' });
+    expect(busy.hasAttribute('disabled')).toBe(true);
+  });
+
   it('offers Try again on failure and keeps the verb while busy', () => {
     const onRetry = vi.fn();
     const { rerender } = wrap(

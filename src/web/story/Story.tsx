@@ -2,24 +2,18 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n/index.tsx';
 import { ShortcutsDialog } from '../layout/ShortcutsDialog.tsx';
-import { useStoryPlayer } from './useStoryPlayer.ts';
+import { isFormControl, useStoryPlayer } from './useStoryPlayer.ts';
 
 export interface StorySlide {
   id: string;
+  /** Names the slide in the progress bar. */
   title: string;
+  /** Renders the poster with its own h2. */
   render: () => ReactNode;
 }
 
 const INTERACTIVE =
   'button, a, input, select, textarea, label, dialog, summary';
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
 
 /** Left third goes back, the rest goes forward; controls keep their own click. */
 function sideOf(event: MouseEvent<HTMLElement>): 'back' | 'forward' | null {
@@ -50,7 +44,7 @@ export function Story({ slides }: { slides: StorySlide[] }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === '?' && !isTypingTarget(event.target)) {
+      if (event.key === '?' && !isFormControl(event.target)) {
         setDialogOpen(true);
       }
     };
@@ -70,7 +64,7 @@ export function Story({ slides }: { slides: StorySlide[] }) {
       player.next();
     }
   };
-  const rootClass = player.paused ? 'story story-paused' : 'story';
+  const rootClass = `story story-on-${slide.id}${player.held ? ' story-paused' : ''}`;
 
   return (
     <section className={rootClass} aria-label={t('story.label')}>
@@ -100,7 +94,6 @@ export function Story({ slides }: { slides: StorySlide[] }) {
       {/* Keyboard users have the arrow keys, so the tap zones skip the tab order. */}
       <div className="story-stage" role="presentation" onClick={onStageClick}>
         <div className="story-slide" key={slide.id}>
-          <h2 className="story-slide-title">{slide.title}</h2>
           {slide.render()}
         </div>
       </div>

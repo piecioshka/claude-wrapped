@@ -28,6 +28,8 @@ export interface I18n {
   lang: Lang;
   setLang: (lang: Lang) => void;
   formatNumber: (value: number) => string;
+  /** A part of a whole (0..1); a tiny part is still at least 1%. */
+  formatShare: (value: number) => string;
   plural: (key: PluralKey, count: number, values?: Values) => string;
 }
 
@@ -67,7 +69,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18n>(() => {
     const catalog = CATALOGS[lang];
-    const numbers = new Intl.NumberFormat(NUMBER_LOCALES[lang]);
+    const numbers = new Intl.NumberFormat(NUMBER_LOCALES[lang], {
+      useGrouping: 'min2',
+    });
     const rules = new Intl.PluralRules(lang);
     const t = (key: MessageKey, values?: Values) =>
       fill(catalog[key] ?? key, values);
@@ -76,6 +80,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       lang,
       setLang,
       formatNumber: (number) => numbers.format(number),
+      formatShare: (part) =>
+        `${part > 0 ? Math.max(1, Math.round(part * 100)) : 0}%`,
       plural: (key, count, values) => {
         const template =
           catalog[`${key}.${rules.select(count)}`] ?? catalog[`${key}.other`];

@@ -8,10 +8,11 @@ export interface ArchetypeInput {
   projectCount: number;
 }
 
-const NIGHT_HOURS = [22, 23, 0, 1, 2, 3, 4];
-const MORNING_HOURS = [5, 6, 7, 8];
+export const NIGHT_HOURS = [22, 23, 0, 1, 2, 3, 4];
+export const MORNING_HOURS = [5, 6, 7, 8];
 
-function share(hours: number[], selected: number[]): number {
+/** Part (0..1) of all sessions that started in the selected hours. */
+export function hourShare(hours: number[], selected: number[]): number {
   const total = hours.reduce((sum, value) => sum + value, 0);
   const part = selected.reduce((sum, hour) => sum + (hours[hour] ?? 0), 0);
   return total === 0 ? 0 : part / total;
@@ -32,8 +33,8 @@ export function pickArchetype(input: ArchetypeInput): ArchetypeId | null {
     return null;
   }
   const scores: [ArchetypeId, number][] = [
-    ['night-owl', share(input.hours, NIGHT_HOURS) / 0.2],
-    ['early-bird', share(input.hours, MORNING_HOURS) / 0.2],
+    ['night-owl', hourShare(input.hours, NIGHT_HOURS) / 0.2],
+    ['early-bird', hourShare(input.hours, MORNING_HOURS) / 0.2],
     [
       'conductor',
       input.transcriptSessions === 0

@@ -1,4 +1,6 @@
 export const REPORT_YEAR = 2026;
+export const WORDS_PER_BOOK = 90_000;
+export const WORDS_PER_TOKEN = 0.75;
 /** Raise whenever WrappedReport or the counting rules change; it invalidates cached reports. */
 export const REPORT_FORMAT = 1;
 export interface RankedItem {

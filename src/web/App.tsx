@@ -1,30 +1,29 @@
-import type { WrappedReport } from '../shared/report.ts';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
 import { Topbar } from './layout/Topbar.tsx';
+import { RefreshContext } from './report/refresh-context.ts';
 import { useReport, type UseReport } from './report/useReport.ts';
 import { Empty } from './screens/Empty.tsx';
 import { Failure } from './screens/Failure.tsx';
 import { Loading } from './screens/Loading.tsx';
-import { buildSlides } from './slides/placeholder-slides.tsx';
+import { buildSlides } from './slides/build-slides.tsx';
 import { Story } from './story/Story.tsx';
-
-/** The story stays up while a refresh scans; other states replace it. */
-function readyReport({ state, report }: UseReport): WrappedReport | null {
-  const keep = state?.status === 'ready' || state?.status === 'scanning';
-  return keep ? report : null;
-}
 
 function Screen({ report }: { report: UseReport }) {
   const i18n = useI18n();
   const { state, refreshing, refresh } = report;
-  const story = readyReport(report);
 
-  if (story) {
-    return <Story slides={buildSlides(story, i18n)} />;
-  }
   if (state?.status === 'empty') {
     return (
       <Empty directory={state.directory} busy={refreshing} onRetry={refresh} />
+    );
+  }
+  // From here a report always wins: a scan or an error must not end the story.
+  if (report.report) {
+    const failed = state?.status === 'error';
+    return (
+      <RefreshContext value={{ refreshing, failed, refresh }}>
+        <Story slides={buildSlides(report.report, i18n)} />
+      </RefreshContext>
     );
   }
   if (state?.status === 'error') {
@@ -41,11 +40,7 @@ function Main() {
   const report = useReport();
   return (
     <div className="app">
-      <Topbar
-        canRefresh={report.state !== null}
-        refreshing={report.refreshing}
-        onRefresh={report.refresh}
-      />
+      <Topbar />
       <main className="app-main">
         <Screen report={report} />
       </main>

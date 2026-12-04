@@ -1,21 +1,13 @@
-import { Moon, RefreshCw, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useI18n } from '../i18n/index.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { GithubIcon } from './GithubIcon.tsx';
 
 export const REPOSITORY_URL = 'https://github.com/piecioshka/claude-wrapped';
 
-interface TopbarProps {
-  /** Hidden until the first report state is known. */
-  canRefresh: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
-}
-
-export function Topbar({ canRefresh, refreshing, onRefresh }: TopbarProps) {
+export function Topbar() {
   const { t, lang, setLang } = useI18n();
   const { theme, toggleTheme } = useTheme();
-  const refreshLabel = t(refreshing ? 'topbar.refreshing' : 'topbar.refresh');
   const themeLabel = t(
     theme === 'dark' ? 'topbar.themeToLight' : 'topbar.themeToDark',
   );
@@ -31,23 +23,6 @@ export function Topbar({ canRefresh, refreshing, onRefresh }: TopbarProps) {
       />
       <h1 className="topbar-title">{t('app.name')}</h1>
       <div className="topbar-actions">
-        {canRefresh && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={refreshLabel}
-            title={refreshLabel}
-            aria-busy={refreshing}
-            disabled={refreshing}
-            onClick={onRefresh}
-          >
-            <RefreshCw
-              className={refreshing ? 'icon icon-spin' : 'icon'}
-              size={20}
-              aria-hidden="true"
-            />
-          </button>
-        )}
         <button
           type="button"
           className="icon-button"

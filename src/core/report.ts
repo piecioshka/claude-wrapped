@@ -1,5 +1,7 @@
 import {
   REPORT_YEAR,
+  WORDS_PER_BOOK,
+  WORDS_PER_TOKEN,
   type DateRange,
   type WrappedReport,
 } from '../shared/report.ts';
@@ -12,8 +14,6 @@ import { rank, summarizeProjects, summarizeTools } from './rankings.ts';
 import type { StatsCache } from './stats-cache.ts';
 import type { TranscriptData } from './transcripts.ts';
 
-const WORDS_PER_TOKEN = 0.75;
-const WORDS_PER_BOOK = 90000;
 const SYNTHETIC_MODEL = '<synthetic>';
 const PREFIX = `${REPORT_YEAR}-`;
 

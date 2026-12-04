@@ -1,13 +1,14 @@
-/* Neutral story shell: every color and size comes from a token. */
 .story {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
   height: 100%;
-  background: var(--story-bg);
-  color: var(--story-fg);
+  background: var(--field);
+  color: var(--ink);
 }
 
 .story-progress {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
   display: flex;
   gap: var(--space-1);
   margin: 0;
@@ -26,7 +27,8 @@
   position: absolute;
   inset: 4px 0;
   border-radius: 2px;
-  background: var(--story-track);
+  background: var(--ink);
+  opacity: 0.28;
 }
 
 .story-segment::after {
@@ -34,7 +36,7 @@
   position: absolute;
   inset: 4px 0;
   border-radius: 2px;
-  background: var(--story-accent);
+  background: var(--ink);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -81,47 +83,33 @@
 }
 
 .story-stage {
-  display: flex;
-  min-height: 0;
+  height: 100%;
   overflow: auto;
   cursor: pointer;
 }
 
 .story-slide {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   width: 100%;
-  margin: auto;
-  padding: var(--space-3) var(--space-4);
-}
-
-.story-slide-title {
-  margin: 0 0 var(--space-3);
-  color: var(--story-muted);
-  font-size: var(--story-title-size);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.slide-lead {
-  margin: 0;
-  font-size: var(--story-lead-size);
-  font-weight: 800;
-  line-height: 1.05;
-}
-
-.slide-note {
-  margin: var(--space-3) 0 0;
-  color: var(--story-muted);
-  font-size: var(--story-note-size);
+  height: 100%;
+  container-type: size;
 }
 
 .story-controls {
+  position: absolute;
+  right: calc(var(--poster-margin) - 8px);
+  bottom: 0;
   display: flex;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  align-items: center;
+  height: var(--story-foot);
+}
+
+.story-controls .icon-button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--field);
+}
+
+.story :focus-visible {
+  outline-color: var(--ink);
 }
 
 .shortcuts {

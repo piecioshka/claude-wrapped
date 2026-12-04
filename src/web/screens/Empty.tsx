@@ -24,7 +24,7 @@ export function Empty({ directory, busy, onRetry }: EmptyProps) {
         aria-busy={busy}
         onClick={onRetry}
       >
-        {t('empty.action')}
+        {t(busy ? 'empty.busy' : 'empty.action')}
       </button>
     </section>
   );

@@ -1,15 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SLIDE_MS = 6000;
+const INTRO = 'Your 2026 with Claude Code';
+const ACTIVITY = /^\d+ sessions \d+ active days$/;
 
 async function openStory(page: Page): Promise<void> {
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Intro' }),
+    page.getByRole('heading', { level: 2, name: INTRO }),
   ).toBeVisible();
 }
 
-async function expectSlide(page: Page, title: string): Promise<void> {
+async function expectSlide(page: Page, title: string | RegExp): Promise<void> {
   await expect(
     page.getByRole('heading', { level: 2, name: title }),
   ).toBeVisible();
@@ -38,7 +40,6 @@ test.describe('topbar', () => {
         items.map((item) => item.getAttribute('aria-label')),
       );
     expect(labels).toEqual([
-      'Refresh',
       'Language: English. Switch to Polski',
       'Switch to dark theme',
       'Claude Wrapped on GitHub',
@@ -54,7 +55,10 @@ test.describe('topbar', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: /^Language: English/ }).click();
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Początek' }),
+      page.getByRole('heading', {
+        level: 2,
+        name: 'Twój rok 2026 z Claude Code',
+      }),
     ).toBeVisible();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -74,7 +78,7 @@ test.describe('topbar', () => {
     await refresh.click();
     await posted;
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Intro' }),
+      page.getByRole('heading', { level: 2, name: INTRO }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
   });
@@ -86,14 +90,14 @@ test.describe('story player', () => {
     await openStory(page);
     await page.clock.fastForward(SLIDE_MS + 100);
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Sessions' }),
+      page.getByRole('heading', { level: 2, name: ACTIVITY }),
     ).toBeVisible();
     await page.keyboard.press('Home');
     await page.keyboard.press('Space');
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
     await page.clock.fastForward(SLIDE_MS * 3);
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Intro' }),
+      page.getByRole('heading', { level: 2, name: INTRO }),
     ).toBeVisible();
   });
 
@@ -103,11 +107,11 @@ test.describe('story player', () => {
     await openStory(page);
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowRight');
-    await expectSlide(page, 'Sessions');
+    await expectSlide(page, ACTIVITY);
     await clickStage(page, 'left');
-    await expectSlide(page, 'Intro');
+    await expectSlide(page, INTRO);
     await clickStage(page, 'right');
-    await expectSlide(page, 'Sessions');
+    await expectSlide(page, ACTIVITY);
 
     await page.keyboard.press('?');
     const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
