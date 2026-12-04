@@ -8,6 +8,6 @@
     "outDir": "dist",
     "declaration": false
   },
-  "include": ["src/server", "src/shared"],
+  "include": ["src/server", "src/shared", "src/core"],
   "exclude": ["src/**/*.spec.ts"]
 }

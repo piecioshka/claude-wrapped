@@ -15,6 +15,7 @@
   "include": [
     "src/server",
     "src/shared",
+    "src/core",
     "e2e",
     "vite.config.ts",
     "vitest.config.ts"
