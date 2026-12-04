@@ -54,7 +54,7 @@ const ENTRIES: Entry[] = [
   {
     id: 'tools',
     title: 'slide.tools.title',
-    hasData: (report) => report.tools.length > 0,
+    hasData: ({ tools, skills }) => tools.length + skills.length > 0,
     Poster: ToolsSlide,
   },
   {

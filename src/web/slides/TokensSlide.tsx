@@ -9,7 +9,7 @@ import { Coverage } from '../components/Coverage.tsx';
 import { useI18n } from '../i18n/index.tsx';
 
 function Shelf({ report }: { report: WrappedReport }) {
-  const { t, formatNumber } = useI18n();
+  const { t, plural, formatNumber } = useI18n();
   const { books, outputTokens } = report;
   const words = formatNumber(WORDS_PER_BOOK);
   const perSpine = booksPerSpine(books);
@@ -18,8 +18,7 @@ function Shelf({ report }: { report: WrappedReport }) {
       <BookShelf books={books} />
       <p className="poster-note">
         {t('slide.tokens.note', { tokens: formatNumber(outputTokens), words })}
-        {perSpine > 1 &&
-          ` ${t('slide.tokens.spines', { count: formatNumber(perSpine) })}`}
+        {perSpine > 1 && ` ${plural('slide.tokens.spines', perSpine)}`}
       </p>
     </>
   );

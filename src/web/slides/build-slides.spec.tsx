@@ -65,7 +65,7 @@ describe('buildSlides', () => {
     ['tokens', { outputTokens: 0, books: 0 }],
     ['model', { models: [] }],
     ['projects', { projects: [] }],
-    ['tools', { tools: [] }],
+    ['tools', { tools: [], skills: [] }],
     ['hours', { hours: Array.from({ length: 24 }, () => 0) }],
     ['streak', { longestStreak: null }],
     ['archetype', { archetype: null }],
@@ -105,6 +105,21 @@ describe('buildSlides', () => {
     expect(show('tools', testReport())).toContain('Skills');
   });
 
+  it('renders skills without tools', () => {
+    const text = show('tools', testReport({ tools: [] }));
+    expect(text).toContain('brainstorming');
+    expect(text).not.toContain('Tools');
+  });
+
+  it('counts sessions per active day, also without active days', () => {
+    expect(show('activity', testReport())).toContain(
+      'about 12 sessions per active day',
+    );
+    expect(show('activity', testReport({ activeDays: 0 }))).not.toContain(
+      'That makes',
+    );
+  });
+
   it('counts tokens, not zero books, before the first book is full', () => {
     const text = show('tokens', testReport({ outputTokens: 40_000, books: 0 }));
     expect(text).toContain('40,000 tokens');
@@ -135,5 +150,13 @@ describe('buildSlides', () => {
     expect(texts[1]).toMatch(/\b2 sesje /);
     expect(texts[2]).toMatch(/\b5 sesji /);
     expect(texts[3]).toMatch(/\b22 sesje /);
+    expect(show('activity', testReport())).toContain(
+      '12 sesji na aktywny dzień',
+    );
+    const spines = [5000, 12_500].map((books) =>
+      show('tokens', testReport({ books })),
+    );
+    expect(spines[0]).toContain('Jeden grzbiet to 2 książki.');
+    expect(spines[1]).toContain('Jeden grzbiet to 5 książek.');
   });
 });

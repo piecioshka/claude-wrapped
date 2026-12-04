@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n/index.tsx';
+import { BigName } from './BigName.tsx';
 import { BigNumber } from './BigNumber.tsx';
 import { Coverage } from './Coverage.tsx';
 import { HoursChart } from './HoursChart.tsx';
@@ -43,6 +44,44 @@ describe('BigNumber', () => {
     );
     wrap(<BigNumber value={864} />);
     expect(printed()).toBe('864');
+  });
+});
+
+describe('BigName', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength');
+  });
+
+  it('stacks two equal words without a key collision', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        onResize: () => void;
+        constructor(onResize: () => void) {
+          this.onResize = onResize;
+        }
+        observe(): void {
+          this.onResize();
+        }
+        disconnect(): void {}
+      },
+    );
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400);
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', {
+      configurable: true,
+      value(this: SVGElement) {
+        const stretch = parseFloat(this.getAttribute('font-stretch') ?? '');
+        return (this.textContent ?? '').length * stretch;
+      },
+    });
+    const errors = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    wrap(<BigName text="Echo Echo" />);
+    const lines = [...document.querySelectorAll('svg text')];
+    expect(lines.map((line) => line.textContent)).toEqual(['Echo', 'Echo']);
+    expect(errors).not.toHaveBeenCalled();
   });
 });
 

@@ -104,7 +104,7 @@ export function FitType({
             .reduce((sum, { fontSize }) => sum + fontSize * lineHeight, start);
           return (
             <text
-              key={line.text}
+              key={index}
               y={above + line.fontSize * ascent}
               fontSize={line.fontSize}
               fontStretch={`${NARROWEST + (line.stretch - NARROWEST) * progress}%`}

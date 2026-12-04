@@ -22,7 +22,7 @@ export function ActivitySlide({ report }: { report: WrappedReport }) {
           </span>
         </span>
       </h2>
-      {sessions > activeDays && (
+      {activeDays > 0 && sessions > activeDays && (
         <p className="poster-note">
           {plural('slide.activity.note', Math.round(sessions / activeDays))}
         </p>
