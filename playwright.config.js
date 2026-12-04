@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 3120);
@@ -15,9 +16,22 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     /* Always rebuild: reusing a running server would test a stale build. */
-    command: 'npm run build && node bin/claude-wrapped.js --no-open',
+    command:
+      'rm -rf tmp/e2e-cache && npm run build && node bin/claude-wrapped.js --no-open',
     url: `${baseURL}/api/report`,
-    env: { PORT: String(port), CI: 'true' },
+    // An invented Claude data directory and a cache inside tmp/: the e2e run
+    // never reads the real ~/.claude or writes the real cache.
+    env: {
+      PORT: String(port),
+      CI: 'true',
+      TZ: 'UTC',
+      CLAUDE_CONFIG_DIR: fileURLToPath(
+        new URL('./e2e/fixtures/claude', import.meta.url),
+      ),
+      XDG_CACHE_HOME: fileURLToPath(
+        new URL('./tmp/e2e-cache', import.meta.url),
+      ),
+    },
     reuseExistingServer: false,
     stdout: 'pipe',
     stderr: 'pipe',

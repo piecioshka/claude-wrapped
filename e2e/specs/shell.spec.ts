@@ -1,0 +1,157 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const SLIDE_MS = 6000;
+
+async function openStory(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Intro' }),
+  ).toBeVisible();
+}
+
+async function expectSlide(page: Page, title: string): Promise<void> {
+  await expect(
+    page.getByRole('heading', { level: 2, name: title }),
+  ).toBeVisible();
+}
+
+async function clickStage(page: Page, side: 'left' | 'right'): Promise<void> {
+  const stage = await page.locator('.story-stage').boundingBox();
+  if (!stage) {
+    throw new Error('no stage');
+  }
+  const x = side === 'left' ? stage.x + 10 : stage.x + stage.width - 10;
+  await page.mouse.click(x, stage.y + stage.height / 2);
+}
+
+test.describe('topbar', () => {
+  test('is 56 px tall with the controls in the agreed order', async ({
+    page,
+  }) => {
+    await openStory(page);
+    const topbar = page.locator('.topbar');
+    expect((await topbar.boundingBox())?.height).toBe(56);
+    await expect(page.locator('h1')).toHaveText('Claude Wrapped');
+    const labels = await page
+      .locator('.topbar-actions > *')
+      .evaluateAll((items) =>
+        items.map((item) => item.getAttribute('aria-label')),
+      );
+    expect(labels).toEqual([
+      'Refresh',
+      'Language: English. Switch to Polski',
+      'Switch to dark theme',
+      'Claude Wrapped on GitHub',
+    ]);
+    await expect(
+      page.getByRole('link', { name: 'Claude Wrapped on GitHub' }),
+    ).toHaveAttribute('href', 'https://github.com/piecioshka/claude-wrapped');
+  });
+
+  test('saves the theme and the language', async ({ page }) => {
+    await openStory(page);
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: /^Language: English/ }).click();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Początek' }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
+    expect(
+      await page.evaluate(() => localStorage.getItem('claude-wrapped:lang')),
+    ).toBe('pl');
+  });
+
+  test('refreshes without leaving the story', async ({ page }) => {
+    await openStory(page);
+    const refresh = page.getByRole('button', { name: /^Refresh/ });
+    const posted = page.waitForRequest(
+      (request) =>
+        request.url().endsWith('/api/refresh') && request.method() === 'POST',
+    );
+    await refresh.click();
+    await posted;
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Intro' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+  });
+});
+
+test.describe('story player', () => {
+  test('advances by itself and can be paused', async ({ page }) => {
+    await page.clock.install();
+    await openStory(page);
+    await page.clock.fastForward(SLIDE_MS + 100);
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Sessions' }),
+    ).toBeVisible();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+    await page.clock.fastForward(SLIDE_MS * 3);
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Intro' }),
+    ).toBeVisible();
+  });
+
+  test('moves with arrow keys, clicks and the shortcuts dialog', async ({
+    page,
+  }) => {
+    await openStory(page);
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowRight');
+    await expectSlide(page, 'Sessions');
+    await clickStage(page, 'left');
+    await expectSlide(page, 'Intro');
+    await clickStage(page, 'right');
+    await expectSlide(page, 'Sessions');
+
+    await page.keyboard.press('?');
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+});
+
+test.describe('layout', () => {
+  for (const size of [
+    { width: 400, height: 700 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`story fills the viewport below the topbar at ${size.width}x${size.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await openStory(page);
+      const story = await page.locator('.story').boundingBox();
+      expect(story?.y).toBe(56);
+      expect(story?.height).toBe(size.height - 56);
+      const overflow = await page.evaluate(() => ({
+        page:
+          document.documentElement.scrollHeight -
+          document.documentElement.clientHeight,
+        horizontal:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      }));
+      expect(overflow).toEqual({ page: 0, horizontal: 0 });
+    });
+  }
+
+  test('has no console errors, so the CSP lets the whole shell load', async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        problems.push(message.text());
+      }
+    });
+    await openStory(page);
+    expect(problems).toEqual([]);
+  });
+});

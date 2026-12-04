@@ -1,0 +1,2 @@
+{"type": "user", "sessionId": "a2", "timestamp": "2026-02-03T14:00:00.000Z", "cwd": "/work/acme/api", "message": {"content": "hello"}}
+{"type": "assistant", "sessionId": "a2", "timestamp": "2026-02-03T14:00:00.000Z", "cwd": "/work/acme/api", "message": {"id": "a2-0", "model": "claude-opus-4-1", "usage": {"output_tokens": 2000}, "content": [{"type": "tool_use", "id": "a2-t0", "name": "Bash", "input": {}}, {"type": "tool_use", "id": "a2-s0", "name": "Skill", "input": {"skill": "tdd"}}]}}

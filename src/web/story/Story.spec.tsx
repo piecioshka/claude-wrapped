@@ -1,0 +1,95 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../i18n/index.tsx';
+import { Story } from './Story.tsx';
+
+const SLIDES = ['one', 'two', 'three'].map((id) => ({
+  id,
+  title: `Title ${id}`,
+  render: () => <p>Body {id}</p>,
+}));
+
+function setup() {
+  render(
+    <I18nProvider>
+      <Story slides={SLIDES} />
+    </I18nProvider>,
+  );
+  const stage = document.querySelector('.story-stage');
+  if (!(stage instanceof HTMLElement)) {
+    throw new Error('stage missing');
+  }
+  vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 900, 600),
+  );
+  return stage;
+}
+
+describe('Story', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the slide title as an h2 and its body', () => {
+    setup();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Title one' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Body one')).toBeTruthy();
+  });
+
+  it('goes back on the left third and forward on the rest', () => {
+    const stage = setup();
+    fireEvent.click(stage, { clientX: 800 });
+    expect(screen.getByText('Body two')).toBeTruthy();
+    fireEvent.click(stage, { clientX: 100 });
+    expect(screen.getByText('Body one')).toBeTruthy();
+    fireEvent.click(stage, { clientX: 400 });
+    expect(screen.getByText('Body two')).toBeTruthy();
+  });
+
+  it('does not navigate when a control is clicked', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(screen.getByText('Body one')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('moves with the Previous and Next buttons', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Body two')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(screen.getByText('Body one')).toBeTruthy();
+  });
+
+  it('opens the shortcuts dialog with ? and holds the story while it is open', () => {
+    vi.useFakeTimers();
+    try {
+      setup();
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+      });
+      const dialog = document.querySelector('dialog');
+      expect(dialog?.hasAttribute('open')).toBe(true);
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(screen.getByText('Body one')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -7,3 +7,4 @@ test-results/
 tmp/
 .superpowers/
 .playwright-mcp/
+e2e/fixtures/

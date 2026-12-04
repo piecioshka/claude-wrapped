@@ -1,0 +1,14 @@
+{
+  "version": 3,
+  "firstSessionDate": "2026-01-10T09:00:00.000Z",
+  "dailyActivity": [
+    { "date": "2026-01-10", "sessionCount": 1, "messageCount": 6, "toolCallCount": 3 },
+    { "date": "2026-01-11", "sessionCount": 1, "messageCount": 4, "toolCallCount": 2 },
+    { "date": "2026-02-03", "sessionCount": 2, "messageCount": 9, "toolCallCount": 5 },
+    { "date": "2026-02-04", "sessionCount": 1, "messageCount": 3, "toolCallCount": 1 }
+  ],
+  "modelUsage": {
+    "claude-opus-4-1": { "inputTokens": 100, "outputTokens": 40000, "cacheReadInputTokens": 0 }
+  },
+  "hourCounts": { "9": 2, "14": 2, "23": 1 }
+}

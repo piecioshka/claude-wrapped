@@ -1,0 +1,179 @@
+/* Neutral story shell: every color and size comes from a token. */
+.story {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--story-bg);
+  color: var(--story-fg);
+}
+
+.story-progress {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+
+.story-segment {
+  flex: 1;
+  height: 12px;
+  position: relative;
+}
+
+.story-segment::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 2px;
+  background: var(--story-track);
+}
+
+.story-segment::after {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 2px;
+  background: var(--story-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.story-segment-done::after {
+  transform: scaleX(1);
+}
+
+.story-segment-active::after {
+  animation: story-fill var(--story-slide-duration) linear forwards;
+}
+
+/* The last slide never advances, so its bar is simply full. */
+.story-segment-active:last-child::after {
+  animation: none;
+  transform: scaleX(1);
+}
+
+.story-paused .story-segment-active::after {
+  animation-play-state: paused;
+}
+
+@keyframes story-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-segment-active::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
+.story-segment-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.story-stage {
+  display: flex;
+  min-height: 0;
+  overflow: auto;
+  cursor: pointer;
+}
+
+.story-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  margin: auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.story-slide-title {
+  margin: 0 0 var(--space-3);
+  color: var(--story-muted);
+  font-size: var(--story-title-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.slide-lead {
+  margin: 0;
+  font-size: var(--story-lead-size);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.slide-note {
+  margin: var(--space-3) 0 0;
+  color: var(--story-muted);
+  font-size: var(--story-note-size);
+}
+
+.story-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.shortcuts {
+  width: min(90vw, 26rem);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.shortcuts::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shortcuts-title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.shortcuts-list {
+  margin: var(--space-3) 0 0;
+}
+
+.shortcuts-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.shortcuts-row dt,
+.shortcuts-row dd {
+  margin: 0;
+}
+
+.shortcuts-row kbd {
+  display: inline-block;
+  min-width: 2rem;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-align: center;
+}
