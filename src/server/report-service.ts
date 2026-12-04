@@ -6,6 +6,7 @@ import { readStatsCache } from '../core/stats-cache.ts';
 import { scanTranscripts } from '../core/transcripts.ts';
 import type { ReportState } from '../shared/report.ts';
 import {
+  clearCachedReport,
   readCachedReport,
   writeCachedReport,
   type CacheKey,
@@ -74,6 +75,7 @@ export function createReportService(
       const report = await buildReport({ stats, transcripts, now: now() });
       if (report === null) {
         state = { status: 'empty', directory: options.dataDirectory };
+        clearCachedReport(options.cacheDirectory);
         return;
       }
       state = { status: 'ready', report };

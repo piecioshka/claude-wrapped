@@ -1,6 +1,8 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -77,6 +79,27 @@ describe('report cache', () => {
   ])('ignores a report cached for another %s', (_name, other) => {
     writeCachedReport(directory, KEY, REPORT);
     expect(readCachedReport(directory, other)).toBeNull();
+  });
+
+  it('ignores a file with another format number', () => {
+    writeCachedReport(directory, KEY, REPORT);
+    const file = join(directory, 'report.json');
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...parsed, format: -1 }));
+    expect(readCachedReport(directory, KEY)).toBeNull();
+  });
+
+  it('ignores a report of another year or with wrong hours', () => {
+    writeCachedReport(directory, KEY, { ...REPORT, year: 2025 });
+    expect(readCachedReport(directory, KEY)).toBeNull();
+    writeCachedReport(directory, KEY, { ...REPORT, hours: [1] });
+    expect(readCachedReport(directory, KEY)).toBeNull();
+  });
+
+  it('removes the temporary file when the rename fails', () => {
+    mkdirSync(join(directory, 'report.json'));
+    expect(() => writeCachedReport(directory, KEY, REPORT)).toThrow();
+    expect(readdirSync(directory)).toEqual(['report.json']);
   });
 
   it('returns null for a missing or corrupted file', () => {

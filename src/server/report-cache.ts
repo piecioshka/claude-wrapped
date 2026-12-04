@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  rmSync,
   mkdirSync,
   readFileSync,
   renameSync,
@@ -7,7 +8,11 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { WrappedReport } from '../shared/report.ts';
+import {
+  REPORT_FORMAT,
+  REPORT_YEAR,
+  type WrappedReport,
+} from '../shared/report.ts';
 
 export interface CacheKey {
   directory: string;
@@ -33,9 +38,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isReport(value: unknown): value is WrappedReport {
   return (
     isRecord(value) &&
+    value.year === REPORT_YEAR &&
     typeof value.generatedAt === 'string' &&
     typeof value.sessions === 'number' &&
     Array.isArray(value.hours) &&
+    value.hours.length === 24 &&
     isRecord(value.coverage)
   );
 }
@@ -56,6 +63,7 @@ export function readCachedReport(
     parsed.directory !== key.directory ||
     parsed.version !== key.version ||
     parsed.timeZone !== key.timeZone ||
+    parsed.format !== REPORT_FORMAT ||
     !isReport(parsed.report)
   ) {
     return null;
@@ -72,9 +80,23 @@ export function writeCachedReport(
   mkdirSync(cacheDirectory, { recursive: true, mode: 0o700 });
   const target = join(cacheDirectory, FILE_NAME);
   const temporary = `${target}.${process.pid}.tmp`;
-  writeFileSync(temporary, JSON.stringify({ ...key, report }), {
-    mode: 0o600,
-  });
+  writeFileSync(
+    temporary,
+    JSON.stringify({ ...key, format: REPORT_FORMAT, report }),
+    {
+      mode: 0o600,
+    },
+  );
   chmodSync(temporary, 0o600);
-  renameSync(temporary, target);
+  try {
+    renameSync(temporary, target);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+}
+
+/** Removes the cached report, e.g. when its data is gone. */
+export function clearCachedReport(cacheDirectory: string): void {
+  rmSync(join(cacheDirectory, FILE_NAME), { force: true });
 }

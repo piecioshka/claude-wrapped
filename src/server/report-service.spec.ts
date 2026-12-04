@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReportState } from '../shared/report.ts';
@@ -39,34 +46,41 @@ function writeTranscript(dataDirectory: string, content: string): void {
   writeFileSync(join(dataDirectory, 'projects', 'p', 'a.jsonl'), content);
 }
 
-describe('createReportService', () => {
-  let root = '';
-  let dataDirectory = '';
-  let cacheDirectory = '';
+function useFixture() {
+  const paths = { root: '', dataDirectory: '', cacheDirectory: '' };
 
   beforeEach(() => {
     mkdirSync(join(process.cwd(), 'tmp'), { recursive: true });
-    root = mkdtempSync(join(process.cwd(), 'tmp', 'service-'));
-    dataDirectory = join(root, 'data');
-    cacheDirectory = join(root, 'cache');
-    writeTranscript(dataDirectory, sessionLines());
+    paths.root = mkdtempSync(join(process.cwd(), 'tmp', 'service-'));
+    paths.dataDirectory = join(paths.root, 'data');
+    paths.cacheDirectory = join(paths.root, 'cache');
+    writeTranscript(paths.dataDirectory, sessionLines());
   });
 
   afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(paths.root, { recursive: true, force: true });
   });
 
   const create = (
     extra: Partial<Parameters<typeof createReportService>[0]> = {},
   ) =>
     createReportService({
-      dataDirectory,
-      cacheDirectory,
+      dataDirectory: paths.dataDirectory,
+      cacheDirectory: paths.cacheDirectory,
       now: () => NOW,
       version: VERSION,
       timeZone: ZONE,
       ...extra,
     });
+
+  return { paths, create };
+}
+
+describe('createReportService', () => {
+  const { paths, create } = useFixture();
+  const root = () => paths.root;
+  const dataDirectory = () => paths.dataDirectory;
+  const cacheDirectory = () => paths.cacheDirectory;
 
   it('goes scanning then ready and writes the cache', async () => {
     const service = create();
@@ -139,8 +153,8 @@ describe('createReportService', () => {
   });
 
   it('rescans when the cache file is corrupted', async () => {
-    mkdirSync(cacheDirectory, { recursive: true });
-    writeFileSync(join(cacheDirectory, 'report.json'), 'garbage');
+    mkdirSync(cacheDirectory(), { recursive: true });
+    writeFileSync(join(cacheDirectory(), 'report.json'), 'garbage');
     const service = create();
     service.start();
     expect(service.getState().status).toBe('scanning');
@@ -164,7 +178,7 @@ describe('createReportService', () => {
   });
 
   it('answers empty with the directory when it is missing', async () => {
-    const missing = join(root, 'nope');
+    const missing = join(root(), 'nope');
     const service = create({ dataDirectory: missing });
     service.start();
     await vi.waitFor(() => expect(settled(service.getState())).toBe(true));
@@ -172,14 +186,44 @@ describe('createReportService', () => {
   });
 
   it('answers empty when there is no data from 2026', async () => {
-    writeTranscript(dataDirectory, sessionLines().replaceAll('2026-', '2025-'));
+    writeTranscript(
+      dataDirectory(),
+      sessionLines().replaceAll('2026-', '2025-'),
+    );
     const service = create();
     service.start();
     await vi.waitFor(() => expect(settled(service.getState())).toBe(true));
     expect(service.getState()).toEqual({
       status: 'empty',
-      directory: dataDirectory,
+      directory: dataDirectory(),
     });
+  });
+
+  it('removes the cached report when the scan ends empty', async () => {
+    const first = create();
+    first.start();
+    await vi.waitFor(() => expect(settled(first.getState())).toBe(true));
+    expect(existsSync(join(cacheDirectory(), 'report.json'))).toBe(true);
+    writeTranscript(dataDirectory(), '');
+    const second = create();
+    second.refresh();
+    await vi.waitFor(() => expect(settled(second.getState())).toBe(true));
+    expect(second.getState().status).toBe('empty');
+    expect(existsSync(join(cacheDirectory(), 'report.json'))).toBe(false);
+  });
+
+  it('rescans when the cached file has another format number', async () => {
+    const first = create();
+    first.start();
+    await vi.waitFor(() => expect(settled(first.getState())).toBe(true));
+    const file = join(cacheDirectory(), 'report.json');
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ ...parsed, format: -1 }));
+    const scan = vi.fn(async () => ({ sessions: [], messages: [], tools: [] }));
+    const second = create({ scan });
+    second.start();
+    expect(second.getState().status).toBe('scanning');
+    await vi.waitFor(() => expect(scan).toHaveBeenCalled());
   });
 
   it('answers error with a message when the scan throws', async () => {

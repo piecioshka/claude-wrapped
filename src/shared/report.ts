@@ -1,4 +1,6 @@
 export const REPORT_YEAR = 2026;
+/** Raise whenever WrappedReport or the counting rules change; it invalidates cached reports. */
+export const REPORT_FORMAT = 1;
 export interface RankedItem {
   name: string;
   count: number;
