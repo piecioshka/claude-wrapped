@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "name": "claude-wrapped",
-  "description": "Your year with Claude Code as an animated story, computed locally",
+  "description": "Your year with Claude Code, told as an animated story",
   "version": "0.1.0",
   "license": "MIT",
   "author": {
@@ -81,5 +81,12 @@
   },
   "allowScripts": {
     "fsevents": false
-  }
+  },
+  "keywords": [
+    "claude-code",
+    "wrapped",
+    "year-in-review",
+    "developer-tools",
+    "local-first"
+  ]
 }
