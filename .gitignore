@@ -1,0 +1,21 @@
+node_modules/
+npm-debug.log
+
+coverage/
+dist/
+tmp/
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+
+# Agent scratch directories
+.superpowers/
+.playwright-mcp/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
