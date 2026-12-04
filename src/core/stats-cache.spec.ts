@@ -49,6 +49,19 @@ describe('readStatsCache', () => {
     expect(cache?.hourCounts[0]).toBe(0);
   });
 
+  it('reads daily message counts', async () => {
+    await writeFile(
+      join(directory, 'stats-cache.json'),
+      JSON.stringify({
+        dailyActivity: [
+          { date: '2026-01-04', sessionCount: 0, messageCount: 10 },
+        ],
+      }),
+    );
+    const cache = await readStatsCache(directory);
+    expect(cache?.dailyMessages.get('2026-01-04')).toBe(10);
+  });
+
   it('tolerates a file with none of the expected fields', async () => {
     await writeFile(join(directory, 'stats-cache.json'), '{}');
     const cache = await readStatsCache(directory);

@@ -14,6 +14,7 @@ import type { TranscriptData } from './transcripts.ts';
 
 const WORDS_PER_TOKEN = 0.75;
 const WORDS_PER_BOOK = 90000;
+const SYNTHETIC_MODEL = '<synthetic>';
 const PREFIX = `${REPORT_YEAR}-`;
 
 export interface ReportInput {
@@ -42,24 +43,63 @@ function statsDays(stats: StatsCache | null): string[] {
     .sort();
 }
 
-/** Sessions per local day: stats up to the cutoff, transcripts after it. */
-function sessionsPerDay(
-  stats: StatsCache | null,
-  sessions: TranscriptData['sessions'],
-): { perDay: Map<string, number>; cutoff: string | null } {
-  const perDay = new Map<string, number>();
-  const days = statsDays(stats);
-  const cutoff = days[days.length - 1] ?? null;
-  for (const day of days) {
-    perDay.set(day, stats?.dailySessions.get(day) ?? 0);
+interface Days {
+  /** Sessions per local day (only days with sessions). */
+  perDay: Map<string, number>;
+  /** Days with any activity, new sessions or not. */
+  active: Set<string>;
+  cutoff: string | null;
+}
+
+function transcriptActivity(data: TranscriptData): {
+  sessions: Map<string, number>;
+  days: Set<string>;
+} {
+  const sessions = new Map<string, number>();
+  for (const item of data.sessions) {
+    addAll(sessions, localDay(item.startedAt), 1);
   }
-  for (const item of sessions) {
-    const day = localDay(item.startedAt);
-    if (cutoff === null || day > cutoff) {
-      addAll(perDay, day, 1);
+  const stamps = [
+    ...data.sessions.map((item) => item.startedAt),
+    ...data.messages.map((item) => item.timestamp),
+    ...data.tools.map((item) => item.timestamp),
+  ];
+  return { sessions, days: new Set(stamps.map(localDay)) };
+}
+
+function fromStats(
+  stats: StatsCache | null,
+  statDays: string[],
+): { perDay: Map<string, number>; active: Set<string> } {
+  const perDay = new Map<string, number>();
+  const active = new Set<string>();
+  for (const day of statDays) {
+    const sessions = stats?.dailySessions.get(day) ?? 0;
+    perDay.set(day, sessions);
+    if (sessions > 0 || (stats?.dailyMessages.get(day) ?? 0) > 0) {
+      active.add(day);
     }
   }
-  return { perDay, cutoff };
+  return { perDay, active };
+}
+
+/**
+ * Days up to the cutoff come from stats; the cutoff day is partial in stats,
+ * so it takes the larger session count; later days come from transcripts.
+ */
+function activityDays(stats: StatsCache | null, data: TranscriptData): Days {
+  const transcript = transcriptActivity(data);
+  const statDays = statsDays(stats);
+  const cutoff = statDays[statDays.length - 1] ?? null;
+  const { perDay, active } = fromStats(stats, statDays);
+  const included = (day: string) => cutoff === null || day >= cutoff;
+  [...transcript.days].filter(included).forEach((day) => active.add(day));
+  for (const [day, count] of transcript.sessions) {
+    if (included(day)) {
+      perDay.set(day, Math.max(count, perDay.get(day) ?? 0));
+    }
+  }
+  return { perDay, active, cutoff };
 }
 
 function addAll(target: Map<string, number>, key: string, value: number) {
@@ -84,13 +124,15 @@ function lifetimeStats(stats: StatsCache | null): StatsCache | null {
 function usageFrom(
   stats: StatsCache | null,
   data: TranscriptData,
-  cutoff: string | null,
+  days: Days,
 ): Usage {
-  const lifetime = lifetimeStats(stats);
+  const { cutoff } = days;
+  const lifetime = cutoff === null ? null : lifetimeStats(stats);
   const tokens = new Map<string, number>(lifetime?.outputTokensByModel);
+  tokens.delete(SYNTHETIC_MODEL);
   const hours = lifetime === null ? emptyHours() : [...lifetime.hourCounts];
   const after = (timestamp: string) =>
-    lifetime === null || cutoff === null || localDay(timestamp) > cutoff;
+    cutoff === null || lifetime === null || localDay(timestamp) > cutoff;
   for (const message of data.messages.filter((m) => after(m.timestamp))) {
     addAll(tokens, message.model, message.outputTokens);
   }
@@ -98,13 +140,12 @@ function usageFrom(
     const hour = localHour(item.startedAt);
     hours[hour] = (hours[hour] ?? 0) + 1;
   }
-  const days = [
+  const seen = [
     ...data.messages.map((m) => m.timestamp),
     ...data.sessions.map((s) => s.startedAt),
   ].map(localDay);
-  const first = lifetime?.firstSessionDate;
-  const from = first === null || first === undefined ? [] : [localDay(first)];
-  return { tokens, hours, range: dateRange([...from, ...days]) };
+  const range = dateRange(lifetime === null ? seen : [...days.active]);
+  return { tokens, hours, range };
 }
 
 function emptyHours(): number[] {
@@ -130,8 +171,9 @@ export async function buildReport(
   input: ReportInput,
 ): Promise<WrappedReport | null> {
   const data = yearOnly(input.transcripts);
-  const { perDay, cutoff } = sessionsPerDay(input.stats, data.sessions);
-  const activeDays = [...perDay].filter(([, n]) => n > 0).map(([day]) => day);
+  const days = activityDays(input.stats, data);
+  const { perDay } = days;
+  const activeDays = [...days.active];
   const transcriptDays = [
     ...data.sessions.map((item) => item.startedAt),
     ...data.messages.map((item) => item.timestamp),
@@ -140,7 +182,7 @@ export async function buildReport(
   if (activeDays.length === 0 && transcriptDays.length === 0) {
     return null;
   }
-  const usage = usageFrom(input.stats, data, cutoff);
+  const usage = usageFrom(input.stats, data, days);
   const projects = summarizeProjects(
     await projectSessions(data.sessions, input.resolveRoot ?? resolveProject),
   );

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 export interface StatsCache {
   firstSessionDate: string | null;
   dailySessions: Map<string, number>;
+  dailyMessages: Map<string, number>;
   outputTokensByModel: Map<string, number>;
   hourCounts: number[];
 }
@@ -18,11 +19,14 @@ function toNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function readDailySessions(raw: unknown): Map<string, number> {
+function readDaily(
+  raw: unknown,
+  field: 'sessionCount' | 'messageCount',
+): Map<string, number> {
   const result = new Map<string, number>();
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (isRecord(entry) && typeof entry.date === 'string') {
-      result.set(entry.date, toNumber(entry.sessionCount));
+      result.set(entry.date, toNumber(entry[field]));
     }
   }
   return result;
@@ -61,7 +65,8 @@ export async function readStatsCache(
       typeof parsed.firstSessionDate === 'string'
         ? parsed.firstSessionDate
         : null,
-    dailySessions: readDailySessions(parsed.dailyActivity),
+    dailySessions: readDaily(parsed.dailyActivity, 'sessionCount'),
+    dailyMessages: readDaily(parsed.dailyActivity, 'messageCount'),
     outputTokensByModel: readModelTokens(parsed.modelUsage),
     hourCounts: readHours(parsed.hourCounts),
   };

@@ -1,15 +1,21 @@
-import { dirname, basename } from 'node:path';
+import { sep } from 'node:path';
 import type { RankedItem } from '../shared/report.ts';
 import type { TranscriptData } from './transcripts.ts';
 
 const TOP = 5;
 const AGENT_TOOLS = ['Agent', 'Task'];
 
-export function rank(counts: Map<string, number>, limit = TOP): RankedItem[] {
-  return [...counts]
-    .map(([name, count]) => ({ name, count }))
+function sortTop(items: RankedItem[], limit = TOP): RankedItem[] {
+  return [...items]
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, limit);
+}
+
+export function rank(counts: Map<string, number>, limit = TOP): RankedItem[] {
+  return sortTop(
+    [...counts].map(([name, count]) => ({ name, count })),
+    limit,
+  );
 }
 
 function increment(counts: Map<string, number>, key: string, by = 1) {
@@ -42,25 +48,40 @@ export function summarizeTools(calls: TranscriptData['tools']): ToolSummary {
   return { tools: rank(tools), skills: rank(skills), agents };
 }
 
-function shortName(root: string, withParent: boolean): string {
-  return withParent
-    ? `${basename(dirname(root))}/${basename(root)}`
-    : basename(root);
+function labels(roots: string[]): Map<string, string> {
+  const parts = new Map(
+    roots.map((root) => [root, root.split(sep).filter(Boolean)]),
+  );
+  const result = new Map<string, string>();
+  const label = (root: string, depth: number) =>
+    (parts.get(root) ?? []).slice(-depth).join('/');
+  let pending = roots;
+  for (let depth = 1; pending.length > 0; depth += 1) {
+    const counts = new Map<string, number>();
+    pending.forEach((root) => increment(counts, label(root, depth)));
+    const exhausted = pending.every(
+      (root) => depth >= (parts.get(root)?.length ?? 0),
+    );
+    pending = pending.filter((root) => {
+      const unique = counts.get(label(root, depth)) === 1;
+      if (unique || exhausted) {
+        result.set(root, label(root, depth));
+      }
+      return !(unique || exhausted);
+    });
+  }
+  return result;
 }
 
-/** Sessions per project root, top 5; equal folder names get `parent/name`. */
+/** Sessions per project root, top 5; colliding names gain parent segments. */
 export function summarizeProjects(sessionsPerRoot: Map<string, number>): {
   projects: RankedItem[];
   projectCount: number;
 } {
-  const byName = new Map<string, number>();
-  for (const root of sessionsPerRoot.keys()) {
-    increment(byName, basename(root));
-  }
-  const named = new Map<string, number>();
-  for (const [root, count] of sessionsPerRoot) {
-    const ambiguous = (byName.get(basename(root)) ?? 0) > 1;
-    increment(named, shortName(root, ambiguous), count);
-  }
-  return { projects: rank(named), projectCount: sessionsPerRoot.size };
+  const names = labels([...sessionsPerRoot.keys()]);
+  const entries = [...sessionsPerRoot].map(([root, count]) => ({
+    name: names.get(root) ?? root,
+    count,
+  }));
+  return { projects: sortTop(entries), projectCount: sessionsPerRoot.size };
 }
