@@ -2,16 +2,19 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ReportState } from '../shared/report.ts';
 import { createApp } from './app.ts';
+import { parsePort } from './port.ts';
+import { cacheDirectoryFor } from './report-cache.ts';
+import { createReportService } from './report-service.ts';
 
 const HOST = '127.0.0.1';
 const FIRST_PORT = 3000;
 const LAST_PORT = 65535;
 
-// Both layouts: src/server (type stripping) and dist/server (compiled).
+// Only a real build is served: dist/web, whether this runs from dist/server
+// (compiled) or from src/server (dev:server, which has no web UI of its own).
 function findWebRoot(): string {
   const here = dirname(fileURLToPath(import.meta.url));
   const candidates = [
@@ -19,9 +22,10 @@ function findWebRoot(): string {
     join(here, '..', '..', 'dist', 'web'),
   ];
   return (
-    candidates.find((dir) => existsSync(join(dir, 'index.html'))) ??
-    candidates[0] ??
-    here
+    candidates.find(
+      (dir) =>
+        basename(dirname(dir)) !== 'src' && existsSync(join(dir, 'index.html')),
+    ) ?? join(here, '..', '..', 'dist', 'web')
   );
 }
 
@@ -38,7 +42,7 @@ function listen(server: Server, port: number): Promise<number> {
 async function listenOnFreePort(server: Server): Promise<number> {
   const requested = process.env.PORT;
   if (requested) {
-    return listen(server, Number(requested));
+    return listen(server, parsePort(requested));
   }
   for (let port = FIRST_PORT; port <= LAST_PORT; port += 1) {
     try {
@@ -68,17 +72,18 @@ function openBrowser(url: string): void {
 }
 
 async function main(): Promise<void> {
-  const state: ReportState = {
-    status: 'empty',
-    directory: process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
-  };
+  const service = createReportService({
+    dataDirectory: process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+    cacheDirectory: cacheDirectoryFor(),
+  });
   const server = createApp({
     webRoot: findWebRoot(),
-    getState: () => state,
-    refresh: () => undefined,
+    getState: service.getState,
+    refresh: service.refresh,
   });
   const port = await listenOnFreePort(server);
   const url = `http://${HOST}:${port}`;
+  service.start();
   console.log(`Claude Wrapped is running at ${url}`);
   if (!process.argv.includes('--no-open') && !process.env.CI) {
     openBrowser(url);
@@ -86,6 +91,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error);
+  console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });

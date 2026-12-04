@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import http, { type IncomingHttpHeaders, type Server } from 'node:http';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReportState } from '../shared/report.ts';
 import { createApp } from './app.ts';
@@ -137,11 +137,87 @@ describe('createApp protection', () => {
     expect(response.status).toBe(403);
   });
 
+  it.each(['same-site', 'bogus'])(
+    'answers 403 for Sec-Fetch-Site %s on /api',
+    async (value) => {
+      const response = await app.get('/api/report', {
+        'Sec-Fetch-Site': value,
+      });
+      expect(response.status).toBe(403);
+    },
+  );
+
+  it.each(['same-origin', 'none'])(
+    'accepts Sec-Fetch-Site %s on /api',
+    async (value) => {
+      const response = await app.get('/api/report', {
+        'Sec-Fetch-Site': value,
+      });
+      expect(response.status).toBe(200);
+    },
+  );
+
   it('sends a strict CSP and nosniff', async () => {
     const response = await app.get('/');
     const csp = response.headers['content-security-policy'] ?? '';
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toContain('unsafe-inline');
     expect(response.headers['x-content-type-options']).toBe('nosniff');
+  });
+});
+
+describe('createApp failures', () => {
+  let server: Server | null = null;
+
+  afterEach(async () => {
+    const running = server;
+    await new Promise((resolve) => running?.close(resolve));
+  });
+
+  async function start(options: {
+    getState: () => ReportState;
+    refresh: () => void;
+    webRoot?: string;
+  }): Promise<number> {
+    server = createApp({ webRoot: TMP_DIR, ...options });
+    return listenOnRandomPort(server);
+  }
+
+  it('answers 500 when getState throws', async () => {
+    const port = await start({
+      getState: () => {
+        throw new Error('boom');
+      },
+      refresh: () => undefined,
+    });
+    const response = await rawRequest(port, 'GET', '/api/report', {});
+    expect(response.status).toBe(500);
+    expect(response.text).not.toContain('boom');
+  });
+
+  it('answers 500 when refresh throws', async () => {
+    const port = await start({
+      getState: () => STATE,
+      refresh: () => {
+        throw new Error('boom');
+      },
+    });
+    const response = await rawRequest(port, 'POST', '/api/refresh', {});
+    expect(response.status).toBe(500);
+  });
+
+  it('guards traversal when webRoot is relative', async () => {
+    mkdirSync(TMP_DIR, { recursive: true });
+    const root = mkdtempSync(join(TMP_DIR, 'rel-'));
+    writeFileSync(join(root, 'index.html'), INDEX_HTML);
+    const port = await start({
+      getState: () => STATE,
+      refresh: () => undefined,
+      webRoot: relative(process.cwd(), root),
+    });
+    expect((await rawRequest(port, 'GET', '/', {})).status).toBe(200);
+    const escape = await rawRequest(port, 'GET', '/..%2f..%2fpackage.json', {});
+    expect(escape.status).toBe(404);
+    rmSync(root, { recursive: true, force: true });
   });
 });

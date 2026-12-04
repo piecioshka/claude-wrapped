@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import type { ReportState } from '../shared/report.ts';
 
 export interface AppOptions {
@@ -14,6 +14,9 @@ const ALLOWED_HOSTNAMES = new Set([
   'localhost',
   'claude-wrapped.localhost',
 ]);
+
+// A page on another localhost port is `same-site`, so it is refused too.
+const TRUSTED_FETCH_SITES = new Set(['same-origin', 'none']);
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -91,7 +94,8 @@ function handleApi(
   pathname: string,
   options: AppOptions,
 ): void {
-  if (req.headers['sec-fetch-site'] === 'cross-site') {
+  const site = req.headers['sec-fetch-site'];
+  if (site !== undefined && !TRUSTED_FETCH_SITES.has(site)) {
     send(res, 403, 'Forbidden');
     return;
   }
@@ -111,7 +115,7 @@ function handleApi(
 }
 
 export function createApp(options: AppOptions): http.Server {
-  const webRoot = normalize(options.webRoot);
+  const webRoot = resolve(options.webRoot);
 
   return http.createServer((req, res) => {
     if (!ALLOWED_HOSTNAMES.has(hostnameOf(req.headers.host))) {
@@ -120,7 +124,11 @@ export function createApp(options: AppOptions): http.Server {
     }
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     if (pathname.startsWith('/api/')) {
-      handleApi(req, res, pathname, options);
+      try {
+        handleApi(req, res, pathname, options);
+      } catch {
+        send(res, 500, 'Internal server error');
+      }
     } else if (req.method === 'GET' || req.method === 'HEAD') {
       void serveStatic(res, webRoot, pathname);
     } else {
