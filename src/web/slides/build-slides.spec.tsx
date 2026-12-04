@@ -114,7 +114,7 @@ describe('buildSlides', () => {
 
   it('counts sessions per active day, also without active days', () => {
     expect(show('activity', testReport())).toContain(
-      'about 12 sessions per active day',
+      'about 6 sessions per active day',
     );
     expect(show('activity', testReport({ activeDays: 0 }))).not.toContain(
       'That makes',
@@ -152,7 +152,7 @@ describe('buildSlides', () => {
     expect(texts[2]).toMatch(/\b5 sesji /);
     expect(texts[3]).toMatch(/\b22 sesje /);
     expect(show('activity', testReport())).toContain(
-      '12 sesji na aktywny dzień',
+      '6 sesji na aktywny dzień',
     );
     const spines = [5000, 12_500].map((books) =>
       show('tokens', testReport({ books })),

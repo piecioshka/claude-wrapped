@@ -23,16 +23,18 @@ The web app runs at `http://127.0.0.1:3010` and talks to the local server on por
 | `npm run typecheck` | Checks types |
 | `npm run lint` | Runs ESLint |
 | `npm run format` | Formats every file with Prettier |
+| `npm run images` | Makes every image in `docs/` again; needs `ffmpeg`, `gifsicle` and `pngquant` |
 | `npm run ci` | Runs everything CI runs; the `pre-push` hook calls it on every push |
 
 ## Layout
 
 - `bin/` - the command, only starts the compiled server
-- `src/core/` - reads the Claude Code data folder
-- `src/server/` - local server, listens on `127.0.0.1` only
-- `src/shared/` - types used by the server and the web app
-- `src/web/` - the web app
-- `e2e/` - browser tests
+- `src/core/` - reads the Claude Code data folder and builds the report
+- `src/server/` - local server, listens on `127.0.0.1` only and caches the report for 12 hours
+- `src/shared/` - types used by the server and the web app; `app.ts` holds the name, the repository and the command
+- `src/web/` - the web app: `slides/` are the posters, `story/` plays them, `share/` draws the card
+- `e2e/` - browser tests and the invented data folder they read
+- `scripts/` - makes the images in `docs/` from an invented year
 
 ## Conventions
 

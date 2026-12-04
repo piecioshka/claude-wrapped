@@ -60,7 +60,7 @@ describe('cardModel', () => {
     expect(stats()).toEqual([
       '864 sessions',
       '142 active days',
-      '286 books of text',
+      '1350 books of text',
       '21 days in a row',
       'Opus 5.5 favorite model',
     ]);

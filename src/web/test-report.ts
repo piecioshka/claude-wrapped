@@ -11,13 +11,16 @@ export function testReport(
     activeDays: 142,
     longestStreak: { days: 21, from: '2026-05-04', to: '2026-05-24' },
     busiestDay: { date: '2026-07-14', sessions: 37 },
-    outputTokens: 34_317_420,
-    books: 286,
+    outputTokens: 162_004_210,
+    books: 1350,
     models: [
-      { name: 'Opus 5.5', count: 25_000_000 },
-      { name: 'Sonnet 5', count: 9_317_420 },
+      { name: 'Opus 5.5', count: 118_000_000 },
+      { name: 'Sonnet 5', count: 44_004_210 },
     ],
-    hours: Array.from({ length: 24 }, (_, hour) => (hour === 14 ? 105 : 20)),
+    hours: [
+      6, 3, 1, 0, 0, 2, 8, 24, 56, 71, 84, 68, 55, 72, 80, 74, 66, 52, 40, 36,
+      30, 18, 11, 7,
+    ],
     projects: [
       { name: 'acme-api', count: 118 },
       { name: 'acme-web', count: 64 },

@@ -17,6 +17,7 @@
     "src/shared",
     "src/core",
     "e2e",
+    "scripts",
     "vite.config.ts",
     "vitest.config.ts"
   ]
