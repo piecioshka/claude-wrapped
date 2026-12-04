@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resolveProject } from './projects.ts';
+import { createProjectResolver, resolveProject } from './projects.ts';
 
 describe('resolveProject', () => {
   let root = '';
@@ -10,6 +10,13 @@ describe('resolveProject', () => {
   beforeEach(async () => {
     root = await realpath(await mkdtemp(join(tmpdir(), 'wrapped-proj-')));
   });
+
+  // Fixtures live in a real temp directory, so the resolver gets fake roots.
+  const resolve = (cwd: string) =>
+    createProjectResolver({
+      home: join(root, 'home'),
+      tempRoots: [join(root, 'system-temp')],
+    })(cwd);
 
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });
@@ -19,8 +26,8 @@ describe('resolveProject', () => {
     const repo = join(root, 'repo');
     await mkdir(join(repo, '.git'), { recursive: true });
     await mkdir(join(repo, 'packages', 'a'), { recursive: true });
-    expect(await resolveProject(join(repo, 'packages', 'a'))).toBe(repo);
-    expect(await resolveProject(repo)).toBe(repo);
+    expect(await resolve(join(repo, 'packages', 'a'))).toBe(repo);
+    expect(await resolve(repo)).toBe(repo);
   });
 
   it('merges a git worktree into the main repository', async () => {
@@ -34,7 +41,7 @@ describe('resolveProject', () => {
       join(worktree, '.git'),
       `gitdir: ${join(repo, '.git', 'worktrees', 'feature')}\n`,
     );
-    expect(await resolveProject(worktree)).toBe(repo);
+    expect(await resolve(worktree)).toBe(repo);
   });
 
   it('treats a git submodule as its own project', async () => {
@@ -46,25 +53,69 @@ describe('resolveProject', () => {
       join(sub, '.git'),
       `gitdir: ${join(parent, '.git', 'modules', 'lib')}\n`,
     );
-    expect(await resolveProject(sub)).toBe(sub);
+    expect(await resolve(sub)).toBe(sub);
   });
 
   it('maps a deleted Claude worktree to its owning project', async () => {
     const project = join(root, 'x');
     await mkdir(project);
-    expect(
-      await resolveProject(join(project, '.claude', 'worktrees', 'y')),
-    ).toBe(project);
+    expect(await resolve(join(project, '.claude', 'worktrees', 'y'))).toBe(
+      project,
+    );
   });
 
   it('keeps a deleted plain directory as itself', async () => {
     const gone = join(root, 'gone', 'deep');
-    expect(await resolveProject(gone)).toBe(gone);
+    expect(await resolve(gone)).toBe(gone);
+  });
+
+  it('maps a deleted directory inside a repository to that repository', async () => {
+    const repo = join(root, 'repo');
+    await mkdir(join(repo, '.git'), { recursive: true });
+    expect(await resolve(join(repo, 'gone', 'deep'))).toBe(repo);
   });
 
   it('returns null for the home and system temp directories', async () => {
     expect(await resolveProject(homedir())).toBeNull();
     expect(await resolveProject(tmpdir())).toBeNull();
     expect(await resolveProject('/tmp')).toBeNull();
+    expect(
+      await resolveProject(join(tmpdir(), 'anything', 'inside')),
+    ).toBeNull();
+  });
+
+  describe('with injected roots', () => {
+    const home = () => join(root, 'home');
+    const system = () => join(root, 'private', 'var', 'folders');
+    const resolver = () =>
+      createProjectResolver({ home: home(), tempRoots: [system()] });
+
+    it('returns null for a deleted worktree owned by the home directory', async () => {
+      await mkdir(home(), { recursive: true });
+      expect(
+        await resolver()(join(home(), '.claude', 'worktrees', 'y')),
+      ).toBeNull();
+    });
+
+    it('returns null for anything inside a temp root', async () => {
+      const inside = join(system(), 'abc', 'repo');
+      await mkdir(join(inside, '.git'), { recursive: true });
+      expect(await resolver()(inside)).toBeNull();
+      expect(await resolver()(join(inside, 'sub'))).toBeNull();
+    });
+
+    it('treats /var and /private/var as the same place', async () => {
+      const lookup = createProjectResolver({
+        home: home(),
+        tempRoots: ['/var/folders'],
+      });
+      expect(await lookup('/private/var/folders/xy/T/work')).toBeNull();
+    });
+
+    it('still resolves projects inside the home directory', async () => {
+      const project = join(home(), 'code', 'app');
+      await mkdir(join(project, '.git'), { recursive: true });
+      expect(await resolver()(join(project, 'src'))).toBe(project);
+    });
   });
 });

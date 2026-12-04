@@ -24,6 +24,7 @@ interface Accumulator {
   sessions: Map<string, SessionStart>;
   messages: Map<string, TranscriptData['messages'][number]>;
   tools: Map<string, TranscriptData['tools'][number]>;
+  cwdTimes: Map<string, string>;
   anonymous: number;
 }
 
@@ -73,6 +74,22 @@ async function sized(paths: string[]): Promise<TranscriptFile[]> {
   return files.filter((file) => file !== null);
 }
 
+function pickCwd(
+  accumulator: Accumulator,
+  id: string,
+  line: Json,
+  timestamp: string,
+  known: SessionStart | undefined,
+): string | null {
+  const cwd = text(line.cwd);
+  const seenAt = accumulator.cwdTimes.get(id);
+  if (cwd !== null && (seenAt === undefined || seenAt > timestamp)) {
+    accumulator.cwdTimes.set(id, timestamp);
+    return cwd;
+  }
+  return known?.cwd ?? null;
+}
+
 function recordSession(
   accumulator: Accumulator,
   line: Json,
@@ -83,13 +100,13 @@ function recordSession(
     return;
   }
   const known = accumulator.sessions.get(id);
-  if (known !== undefined && known.startedAt <= timestamp) {
-    return;
-  }
   accumulator.sessions.set(id, {
     id,
-    startedAt: timestamp,
-    cwd: text(line.cwd) ?? known?.cwd ?? null,
+    startedAt:
+      known !== undefined && known.startedAt <= timestamp
+        ? known.startedAt
+        : timestamp,
+    cwd: pickCwd(accumulator, id, line, timestamp, known),
   });
 }
 
@@ -221,13 +238,14 @@ export async function scanTranscripts(
     sessions: new Map(),
     messages: new Map(),
     tools: new Map(),
+    cwdTimes: new Map(),
     anonymous: 0,
   };
   let done = 0;
   let next = 0;
   const advance = (bytes: number) => {
     done += bytes;
-    onProgress(Math.min(done / total, 0.999));
+    onProgress(total === 0 ? 0 : Math.min(done / total, 0.999));
   };
   const worker = async () => {
     while (next < files.length) {

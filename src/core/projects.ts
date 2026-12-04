@@ -3,12 +3,28 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 
 const CLAUDE_WORKTREES = `${sep}.claude${sep}worktrees${sep}`;
-const cache = new Map<string, Promise<string | null>>();
 
-function excludedDirectories(): Set<string> {
-  return new Set(
-    [homedir(), tmpdir(), '/tmp', '/private/tmp'].map((p) => resolve(p)),
-  );
+export interface ProjectRoots {
+  /** Directory that is never a project itself (its subdirectories are). */
+  home: string;
+  /** Directories whose whole subtree is never a project. */
+  tempRoots: string[];
+}
+
+/** `/private/var` and `/var` (also tmp, etc) are one place on macOS. */
+function canonical(path: string): string {
+  return resolve(path).replace(/^\/private(?=\/(?:var|tmp|etc)(?:\/|$))/, '');
+}
+
+function isInside(path: string, root: string): boolean {
+  return path === root || path.startsWith(root + sep);
+}
+
+function defaultRoots(): ProjectRoots {
+  return {
+    home: homedir(),
+    tempRoots: [tmpdir(), '/tmp', '/var/tmp', '/var/folders'],
+  };
 }
 
 async function kindOf(path: string): Promise<'file' | 'directory' | null> {
@@ -35,13 +51,27 @@ async function rootFromGitFile(directory: string): Promise<string> {
   }
 }
 
+async function nearestExisting(path: string): Promise<string | null> {
+  let current = path;
+  while ((await kindOf(current)) !== 'directory') {
+    const parent = dirname(current);
+    if (parent === current) {
+      return null;
+    }
+    current = parent;
+  }
+  return current;
+}
+
+type Excluded = (path: string) => boolean;
+
 /** Walks up from an existing directory to the first one holding `.git`. */
 async function findGitRoot(
   start: string,
-  stop: Set<string>,
+  excluded: Excluded,
 ): Promise<string | null> {
   let current = start;
-  while (!stop.has(current)) {
+  while (!excluded(current)) {
     const kind = await kindOf(join(current, '.git'));
     if (kind === 'directory') {
       return current;
@@ -58,40 +88,45 @@ async function findGitRoot(
   return null;
 }
 
-async function nearestExisting(path: string): Promise<string | null> {
-  let current = path;
-  while ((await kindOf(current)) !== 'directory') {
-    const parent = dirname(current);
-    if (parent === current) {
-      return null;
-    }
-    current = parent;
-  }
-  return current;
-}
-
-async function compute(cwd: string): Promise<string | null> {
-  const stop = excludedDirectories();
-  const directory = resolve(cwd);
-  if (stop.has(directory)) {
-    return null;
-  }
+async function locate(directory: string, excluded: Excluded): Promise<string> {
   const marker = directory.indexOf(CLAUDE_WORKTREES);
   if (marker > 0 && (await kindOf(directory)) === null) {
     return directory.slice(0, marker);
   }
   const existing = await nearestExisting(directory);
-  const root = existing === null ? null : await findGitRoot(existing, stop);
+  const root = existing === null ? null : await findGitRoot(existing, excluded);
   return root ?? directory;
 }
 
-/** Absolute project root for a session's working directory, null when not a project. */
-export function resolveProject(cwd: string): Promise<string | null> {
-  const cached = cache.get(cwd);
-  if (cached !== undefined) {
+/**
+ * Builds a resolver from a working directory to its absolute project root.
+ * Lookups are cached per directory.
+ */
+export function createProjectResolver(
+  roots: ProjectRoots,
+): (cwd: string) => Promise<string | null> {
+  const home = canonical(roots.home);
+  const temps = roots.tempRoots.map(canonical);
+  const cache = new Map<string, Promise<string | null>>();
+  const excluded: Excluded = (path) => {
+    const candidate = canonical(path);
+    return (
+      candidate === home || temps.some((root) => isInside(candidate, root))
+    );
+  };
+  const compute = async (cwd: string): Promise<string | null> => {
+    const directory = resolve(cwd);
+    const project = excluded(directory)
+      ? null
+      : await locate(directory, excluded);
+    return project === null || excluded(project) ? null : project;
+  };
+  return (cwd) => {
+    const cached = cache.get(cwd) ?? compute(cwd);
+    cache.set(cwd, cached);
     return cached;
-  }
-  const result = compute(cwd);
-  cache.set(cwd, result);
-  return result;
+  };
 }
+
+/** Absolute project root for a working directory, null when it is not a project. */
+export const resolveProject = createProjectResolver(defaultRoots());
