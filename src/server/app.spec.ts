@@ -104,6 +104,11 @@ describe('createApp routes', () => {
     expect(response.text).toBe(INDEX_HTML);
   });
 
+  it('answers 400 for an address that is no URL and keeps running', async () => {
+    expect((await app.get('//')).status).toBe(400);
+    expect((await app.get('/')).status).toBe(200);
+  });
+
   it('answers 404 for a path traversal attempt', async () => {
     const response = await app.get('/..%2f..%2fpackage.json');
     expect(response.status).toBe(404);

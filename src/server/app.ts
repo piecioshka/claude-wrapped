@@ -47,6 +47,15 @@ function hostnameOf(hostHeader: string | undefined): string {
   }
 }
 
+/** Null for an address like `//`, which is no URL. */
+function pathnameOf(address: string | undefined): string | null {
+  try {
+    return new URL(address ?? '/', 'http://localhost').pathname;
+  } catch {
+    return null;
+  }
+}
+
 function send(
   res: http.ServerResponse,
   status: number,
@@ -122,8 +131,10 @@ export function createApp(options: AppOptions): http.Server {
       send(res, 403, 'Forbidden');
       return;
     }
-    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
-    if (pathname.startsWith('/api/')) {
+    const pathname = pathnameOf(req.url);
+    if (pathname === null) {
+      send(res, 400, 'Bad request');
+    } else if (pathname.startsWith('/api/')) {
       try {
         handleApi(req, res, pathname, options);
       } catch {
