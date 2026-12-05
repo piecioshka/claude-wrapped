@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
+import { dataDirectoryFor } from './data-directory.ts';
 import { parsePort } from './port.ts';
 import { cacheDirectoryFor } from './report-cache.ts';
 import { createReportService } from './report-service.ts';
@@ -73,7 +73,7 @@ function openBrowser(url: string): void {
 
 async function main(): Promise<void> {
   const service = createReportService({
-    dataDirectory: process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+    dataDirectory: dataDirectoryFor(),
     cacheDirectory: cacheDirectoryFor(),
   });
   const server = createApp({
