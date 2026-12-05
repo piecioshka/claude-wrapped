@@ -16,7 +16,17 @@ function model(
 }
 
 function stats(overrides: Partial<WrappedReport> = {}): string[] {
-  return model(overrides).stats.map(({ value, label }) => `${value} ${label}`);
+  return model(overrides)
+    .groups.flatMap((group) => group.stats)
+    .map(({ value, label }) => `${value} ${label}`);
+}
+
+/** The dates of each group with the first words under them. */
+function dated(overrides: Partial<WrappedReport> = {}, showProjects = false) {
+  return model(overrides, showProjects).groups.map((group) => [
+    group.dates,
+    group.stats[0]?.label,
+  ]);
 }
 
 const PROJECTS = ['acme-api', 'acme-web', 'octo-notes', 'infra'].map(
@@ -60,8 +70,8 @@ describe('cardModel', () => {
     expect(stats()).toEqual([
       '864 sessions',
       '142 active days',
-      '1350 books of text',
       '21 days in a row',
+      '1350 books of text',
       'Opus 5.5 favorite model',
     ]);
     expect(card.command).toBe('npx github:piecioshka/claude-wrapped');
@@ -101,10 +111,42 @@ describe('cardModel', () => {
     expect(names).toHaveLength(2);
   });
 
-  it('shortens a very long model name', () => {
-    const name = 'a-model-with-an-unreasonably-long-identifier-v2';
-    const card = model({ models: [{ name, count: 1, isClaude: true }] });
-    expect(card.stats.at(-1)?.value.length).toBeLessThanOrEqual(24);
+  it('never names a model that is not from Claude', () => {
+    const models = [
+      { name: 'acme-gateway', count: 9, isClaude: false },
+      { name: 'Opus 5.5', count: 1, isClaude: true },
+    ];
+    const text = JSON.stringify(model({ models }));
+    expect(text).not.toContain('acme-gateway');
+    expect(text).not.toContain('favorite');
+  });
+
+  describe('dates', () => {
+    const activity = { from: '2026-01-02', to: '2026-11-28', activeDays: 142 };
+    const transcripts = { ...activity, from: '2026-10-01', activeDays: 40 };
+    const coverage = { activity, hours: activity, transcripts };
+
+    it('stand above the numbers they belong to', () => {
+      expect(dated({ coverage })).toEqual([
+        ['2026-01-02 - 2026-11-28', 'sessions'],
+        ['2026-10-01 - 2026-11-28', 'books of text'],
+      ]);
+    });
+
+    it('appear once when all numbers share them', () => {
+      expect(
+        dated({ coverage: { ...coverage, transcripts: activity } }),
+      ).toEqual([['2026-01-02 - 2026-11-28', 'sessions']]);
+    });
+
+    it('stay away without a number, and come back with the projects', () => {
+      const overrides = { coverage, books: 0, models: [] };
+      expect(dated(overrides)).toHaveLength(1);
+      expect(dated(overrides, true)).toEqual([
+        ['2026-01-02 - 2026-11-28', 'sessions'],
+        ['2026-10-01 - 2026-11-28', undefined],
+      ]);
+    });
   });
 
   it('keeps the app facts in one place', () => {

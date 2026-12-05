@@ -6,7 +6,7 @@ const model = {
   year: '2026',
   title: 'My year',
   hero: { text: '2026', mark: null },
-  stats: [],
+  groups: [],
   projectsLabel: 'mostly on',
   projects: [],
   invitation: 'Make your own',

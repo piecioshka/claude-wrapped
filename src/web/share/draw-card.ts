@@ -78,32 +78,38 @@ function rowHeight(line: Line): number {
   );
 }
 
-function rowParts(model: CardModel, inks: Inks): Part[][] {
+interface Row {
+  parts: Part[];
+  /** Dates stay small, whatever room they have. */
+  small?: boolean;
+}
+
+function cardRows(model: CardModel, inks: Inks): Row[] {
   const label = (text: string) => ({ text, weight: 700, color: inks.label });
-  const rows = model.stats.map((stat) => [
-    bold(`${stat.value} `, inks.ink),
-    label(stat.label),
+  const rows = model.groups.flatMap(({ dates, stats }): Row[] => [
+    ...(dates === null ? [] : [{ parts: [label(dates)], small: true }]),
+    ...stats.map((stat) => ({
+      parts: [bold(`${stat.value} `, inks.ink), label(stat.label)],
+    })),
   ]);
-  return model.projects.length > 0
-    ? [
-        ...rows,
-        [
-          label(`${model.projectsLabel} `),
-          bold(model.projects.join(', '), inks.ink),
-        ],
-      ]
-    : rows;
+  const projects = [
+    label(`${model.projectsLabel} `),
+    bold(model.projects.join(', '), inks.ink),
+  ];
+  return model.projects.length > 0 ? [...rows, { parts: projects }] : rows;
 }
 
 /** Sets the numbers from the bottom of the field up; returns where they start. */
 async function setRows(ctx: Context, model: CardModel, inks: Inks) {
   const prints: Promise<Print>[] = [];
-  const lines = await Promise.all(
-    rowParts(model, inks).map((parts) => setLine(ctx, parts, '0')),
+  const rows = await Promise.all(
+    cardRows(model, inks).map(async ({ parts, small }) => {
+      const line = await setLine(ctx, parts, '0');
+      return { line, height: small ? SMALLEST_ROW : rowHeight(line) };
+    }),
   );
   let y = FIELD.bottom - 6;
-  lines.reverse().forEach((line) => {
-    const height = rowHeight(line);
+  rows.reverse().forEach(({ line, height }) => {
     // Room for descenders, which grow with the letters.
     y -= height * 1.36 + 13;
     prints.push(line.fit({ ...COLUMN, y, height }));

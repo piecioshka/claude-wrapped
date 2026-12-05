@@ -40,6 +40,10 @@ export function busiestDay(
   return best;
 }
 
+export function formatRange({ from, to }: DateRange): string {
+  return `${from} - ${to}`;
+}
+
 /** First day, last day and number of distinct days; null for no days. */
 export function dateRange(days: string[]): DateRange | null {
   const sorted = [...new Set(days)].sort();

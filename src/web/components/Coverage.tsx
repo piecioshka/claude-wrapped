@@ -1,3 +1,4 @@
+import { formatRange } from '../../core/days.ts';
 import type { DateRange } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 
@@ -9,8 +10,7 @@ export function Coverage({ range }: { range: DateRange | null }) {
   }
   return (
     <p className="poster-foot">
-      {t('slide.coverage')}{' '}
-      <span className="nowrap">{`${range.from} - ${range.to}`}</span>
+      {t('slide.coverage')} <span className="nowrap">{formatRange(range)}</span>
     </p>
   );
 }

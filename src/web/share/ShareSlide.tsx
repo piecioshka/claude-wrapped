@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { WrappedReport } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { cardModel, type CardModel } from './card-model.ts';
@@ -40,11 +40,18 @@ function CardText({ model, id }: { model: CardModel; id: string }) {
     <div className="visually-hidden" id={id}>
       <p>{model.title}</p>
       <p>{model.hero.text}</p>
-      <ul>
-        {model.stats.map(({ value, label }) => (
-          <li key={label}>{`${value} ${label}`}</li>
-        ))}
-      </ul>
+      {model.groups.map(({ dates, stats }) => (
+        <Fragment key={dates}>
+          {dates !== null && <p>{dates}</p>}
+          {stats.length > 0 && (
+            <ul>
+              {stats.map(({ value, label }) => (
+                <li key={label}>{`${value} ${label}`}</li>
+              ))}
+            </ul>
+          )}
+        </Fragment>
+      ))}
       {model.projects.length > 0 && (
         <p>{`${model.projectsLabel} ${model.projects.join(', ')}`}</p>
       )}

@@ -147,6 +147,7 @@ describe('ShareSlide', () => {
       show();
       expect(document.body.textContent).not.toContain('acme-api');
       expect(document.body.textContent).toContain('864 sessions');
+      expect(document.body.textContent).toContain('2026-01-02 - 2026-11-28');
       fireEvent.click(screen.getByRole('switch'));
       expect(document.body.textContent).toContain('acme-api');
       fireEvent.click(screen.getByRole('switch'));
