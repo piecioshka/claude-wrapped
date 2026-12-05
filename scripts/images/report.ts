@@ -8,12 +8,12 @@ export const REPORT: WrappedReport = {
   activeDays: 142,
   longestStreak: { days: 21, from: '2026-05-04', to: '2026-05-24' },
   busiestDay: { date: '2026-07-14', sessions: 37 },
-  outputTokens: 162_004_210,
-  books: 1350,
+  outputTokens: 34_317_420,
+  books: 286,
   models: [
-    { name: 'Opus 5.5', count: 118_000_000, isClaude: true },
-    { name: 'Sonnet 5', count: 30_004_210, isClaude: true },
-    { name: 'Haiku 4.5', count: 14_000_000, isClaude: true },
+    { name: 'Opus 5.5', count: 25_000_000, isClaude: true },
+    { name: 'Sonnet 5', count: 6_317_420, isClaude: true },
+    { name: 'Haiku 4.5', count: 3_000_000, isClaude: true },
   ],
   // Adds up to the 864 sessions above.
   hours: [

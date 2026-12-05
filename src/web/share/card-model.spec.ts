@@ -71,7 +71,7 @@ describe('cardModel', () => {
       '864 sessions',
       '142 active days',
       '21 days in a row',
-      '1350 books of text',
+      '286 books of text',
       'Opus 5.5 favorite model',
     ]);
     expect(card.command).toBe('npx github:piecioshka/claude-wrapped');

@@ -11,6 +11,8 @@ npm run dev
 
 The web app runs at `http://127.0.0.1:3010` and talks to the local server on port 3011.
 
+The server also answers to the host `claude-wrapped.localhost`, for a local reverse proxy.
+
 ## Scripts
 
 | Script | What it does |
@@ -39,5 +41,5 @@ The web app runs at `http://127.0.0.1:3010` and talks to the local server on por
 ## Conventions
 
 - Code, comments and commit messages in American English, Conventional Commits
-- No runtime dependencies: everything is bundled or compiled, so `npx` starts fast
+- No runtime dependencies: everything is bundled or compiled. The first `npx` run still installs the dev dependencies and builds the app; later runs start fast
 - Tests, screenshots and examples use invented data, never a real Claude Code folder

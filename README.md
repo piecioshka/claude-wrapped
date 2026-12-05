@@ -7,7 +7,7 @@
 
 **Which Claude Code animal are you?** One command turns your 2026 with Claude Code into an animated story, with a card to show off at the end.
 
-[![Claude wrote you 1350 books: one slide of the story](docs/demo-poster.png)](docs/demo.gif)
+[![Claude wrote you 286 books: one slide of the story](docs/demo-poster.png)](docs/demo.gif)
 
 [▶️ Play the demo](docs/demo.gif), or watch your own:
 
@@ -15,7 +15,7 @@
 npx github:piecioshka/claude-wrapped
 ```
 
-No account, no API key, no upload. Your browser opens and the story starts.
+No account, no API key, no upload. Your browser opens and the story starts. The first run can take a minute.
 
 ## Which one are you? 🔮
 
@@ -35,7 +35,7 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 <table>
   <tr>
-    <td rowspan="3"><img src="docs/screenshots/card.png" width="345" alt="The share card: a conductor with 864 sessions, 142 active days and 1350 books of text"></td>
+    <td rowspan="3"><img src="docs/screenshots/card.png" width="345" alt="The share card: a conductor with 864 sessions, 142 active days and 286 books of text"></td>
     <td><img src="docs/screenshots/archetype.png" width="300" alt="Slide: You are a Conductor"></td>
   </tr>
   <tr>
@@ -58,7 +58,7 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 ## Keep your whole year 📅
 
-Claude Code deletes transcripts after 30 days by default, and your projects, tools and skills go with them. To keep them longer, add this to `~/.claude/settings.json`:
+Claude Code deletes transcripts after 30 days by default, and your tokens, projects, tools and skills go with them. To keep them longer, add this to `~/.claude/settings.json`:
 
 ```json
 {
@@ -68,7 +68,9 @@ Claude Code deletes transcripts after 30 days by default, and your projects, too
 
 ## Privacy 🔐
 
-Claude Wrapped reads the Claude Code folder on your disk (`~/.claude`) and shows the result on a page only your computer can open. Nothing is uploaded, and no AI model reads your conversations to make the story.
+Claude Wrapped reads the Claude Code folder on your disk (`~/.claude`) and shows the result on a page that never leaves this computer. Nothing is uploaded, and no AI model reads your conversations to make the story.
+
+The finished report, project names included, is saved in `~/.cache/claude-wrapped/report.json`. Delete it whenever you like. On a shared computer, other accounts can open the page while Claude Wrapped is running.
 
 ## Requirements 🧰
 
