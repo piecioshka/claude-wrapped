@@ -12,10 +12,12 @@
   --space-3: 16px;
   --space-4: 24px;
 
-  --poster-margin: clamp(16px, 2.5vw, 44px);
-  --poster-line-size: clamp(1.5rem, min(5.5vw, 7vh), 4.5rem);
-  --poster-note-size: clamp(1rem, min(2.4vw, 3vh), 1.625rem);
-  --ranked-size: clamp(1.125rem, min(5vw, 5vh), 3.25rem);
+  /* Container units: sizes follow the story frame, not the whole window. */
+  --poster-margin: clamp(16px, 2.5cqw, 44px);
+  --poster-line-size: clamp(1.5rem, min(5.5cqw, 7cqh), 4.5rem);
+  --poster-note-size: clamp(1rem, min(2.4cqw, 3cqh), 1.625rem);
+  --ranked-size: clamp(1.125rem, min(5cqw, 5cqh), 3.25rem);
+  --story-gap: var(--space-4);
   --story-foot: 56px;
 
   /* The print shop: bright inks on one side, deep inks on the other. */

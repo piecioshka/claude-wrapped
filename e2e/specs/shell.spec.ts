@@ -18,6 +18,18 @@ async function expectSlide(page: Page, title: string | RegExp): Promise<void> {
   ).toBeVisible();
 }
 
+async function expectNoPageOverflow(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => ({
+    page:
+      document.documentElement.scrollHeight -
+      document.documentElement.clientHeight,
+    horizontal:
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  }));
+  expect(overflow).toEqual({ page: 0, horizontal: 0 });
+}
+
 async function clickStage(page: Page, side: 'left' | 'right'): Promise<void> {
   const stage = await page.locator('.story-stage').boundingBox();
   if (!stage) {
@@ -123,27 +135,35 @@ test.describe('story player', () => {
 });
 
 test.describe('layout', () => {
+  test('on a phone the story fills the viewport below the topbar', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 400, height: 700 });
+    await openStory(page);
+    const story = await page.locator('.story').boundingBox();
+    expect(story).toEqual({ x: 0, y: 56, width: 400, height: 644 });
+    await expectNoPageOverflow(page);
+  });
+
   for (const size of [
-    { width: 400, height: 700 },
     { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
   ]) {
-    test(`story fills the viewport below the topbar at ${size.width}x${size.height}`, async ({
+    test(`on a ${size.width}x${size.height} screen the story is a centered phone-shaped frame`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
       await openStory(page);
       const story = await page.locator('.story').boundingBox();
-      expect(story?.y).toBe(56);
-      expect(story?.height).toBe(size.height - 56);
-      const overflow = await page.evaluate(() => ({
-        page:
-          document.documentElement.scrollHeight -
-          document.documentElement.clientHeight,
-        horizontal:
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      }));
-      expect(overflow).toEqual({ page: 0, horizontal: 0 });
+      if (!story) {
+        throw new Error('no story');
+      }
+      const gap = 24;
+      expect(story.y).toBe(56 + gap);
+      expect(story.height).toBe(size.height - 56 - 2 * gap);
+      expect(story.width).toBeCloseTo((story.height * 9) / 16, 0);
+      expect(story.x + story.width / 2).toBeCloseTo(size.width / 2, 0);
+      await expectNoPageOverflow(page);
     });
   }
 

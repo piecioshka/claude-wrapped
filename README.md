@@ -7,7 +7,7 @@
 
 **Which Claude Code animal are you?** One command turns your 2026 with Claude Code into an animated story, with a card to show off at the end.
 
-[![Claude wrote you 286 books: one slide of the story](docs/demo-poster.png)](docs/demo.gif)
+<a href="docs/demo.gif"><img src="docs/demo-poster.png" width="320" alt="Claude wrote you 286 books: one slide of the story"></a>
 
 [▶️ Play the demo](docs/demo.gif), or watch your own:
 
@@ -35,14 +35,10 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 <table>
   <tr>
-    <td rowspan="3"><img src="docs/screenshots/card.png" width="345" alt="The share card: a conductor with 864 sessions, 142 active days and 286 books of text"></td>
-    <td><img src="docs/screenshots/archetype.png" width="300" alt="Slide: You are a Conductor"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/streak.png" width="300" alt="Slide: 21 days in a row"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/hours.png" width="300" alt="Slide: You start most often at 10:00"></td>
+    <td><img src="docs/screenshots/card.png" width="200" alt="The share card: a conductor with 864 sessions, 142 active days and 286 books of text"></td>
+    <td><img src="docs/screenshots/archetype.png" width="200" alt="Slide: You are a Conductor"></td>
+    <td><img src="docs/screenshots/streak.png" width="200" alt="Slide: 21 days in a row"></td>
+    <td><img src="docs/screenshots/hours.png" width="200" alt="Slide: You start most often at 10:00"></td>
   </tr>
 </table>
 

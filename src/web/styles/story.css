@@ -1,8 +1,24 @@
 .story {
   position: relative;
   height: 100%;
+  container-type: size;
   background: var(--field);
   color: var(--ink);
+}
+
+/* On a wide screen the story keeps the shape of a phone, centered on the page,
+   so the posters stay readable instead of filling a whole monitor. */
+@media (min-width: 600px) and (min-aspect-ratio: 3 / 4) {
+  .story {
+    width: min(
+      100% - 2 * var(--story-gap),
+      (100dvh - var(--topbar-height) - 2 * var(--story-gap)) * 9 / 16
+    );
+    height: calc(100% - 2 * var(--story-gap));
+    margin: var(--story-gap) auto;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
 }
 
 .story-progress {

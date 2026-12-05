@@ -73,7 +73,7 @@ async function saveCard(page: Page): Promise<void> {
 }
 
 async function printScreenshots(browser: Browser, url: string): Promise<void> {
-  const size = { width: 1440, height: 900 };
+  const size = { width: 540, height: 960 };
   const page = await openStory(browser, url, size, 'reduce');
   for (const id of SLIDES) {
     const story = page.locator(`.story-on-${id}`);
@@ -126,7 +126,7 @@ async function recordSlide(
 }
 
 async function recordDemo(browser: Browser, url: string): Promise<void> {
-  const size = { width: 960, height: 600 };
+  const size = { width: 450, height: 800 };
   const page = await openStory(browser, url, size, 'no-preference');
   let count = 0;
   for (const id of SLIDES) {
