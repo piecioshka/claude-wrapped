@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep, type win32 } from 'node:path';
 
 const CLAUDE_WORKTREES = `${sep}.claude${sep}worktrees${sep}`;
 
@@ -36,16 +36,28 @@ async function kindOf(path: string): Promise<'file' | 'directory' | null> {
   }
 }
 
+/**
+ * The repository that a worktree belongs to, null for any other git directory.
+ * Git writes forward slashes on Windows too, hence `resolve`.
+ */
+export function mainRepository(
+  directory: string,
+  gitdir: string,
+  paths: Pick<typeof win32, 'resolve' | 'sep'> = { resolve, sep },
+): string | null {
+  const target = paths.resolve(directory, gitdir);
+  const index = target.indexOf(['', '.git', 'worktrees', ''].join(paths.sep));
+  return index >= 0 ? target.slice(0, index) : null;
+}
+
 /** Main repository root for a linked worktree, else the directory itself. */
 async function rootFromGitFile(directory: string): Promise<string> {
   try {
     const text = await readFile(join(directory, '.git'), 'utf8');
     const gitdir = /^gitdir:\s*(.+)$/m.exec(text)?.[1]?.trim();
-    const marker = `${sep}.git${sep}worktrees${sep}`;
-    const index = gitdir === undefined ? -1 : gitdir.indexOf(marker);
-    return gitdir !== undefined && index >= 0
-      ? gitdir.slice(0, index)
-      : directory;
+    const main =
+      gitdir === undefined ? null : mainRepository(directory, gitdir);
+    return main ?? directory;
   } catch {
     return directory;
   }

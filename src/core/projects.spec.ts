@@ -1,8 +1,12 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, win32 } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createProjectResolver, resolveProject } from './projects.ts';
+import {
+  createProjectResolver,
+  mainRepository,
+  resolveProject,
+} from './projects.ts';
 
 describe('resolveProject', () => {
   let root = '';
@@ -42,6 +46,27 @@ describe('resolveProject', () => {
       `gitdir: ${join(repo, '.git', 'worktrees', 'feature')}\n`,
     );
     expect(await resolve(worktree)).toBe(repo);
+  });
+
+  it('merges a worktree that git linked with a relative path', async () => {
+    const repo = join(root, 'repo');
+    const worktree = join(root, 'feature');
+    await mkdir(join(repo, '.git', 'worktrees', 'feature'), {
+      recursive: true,
+    });
+    await mkdir(worktree);
+    await writeFile(
+      join(worktree, '.git'),
+      'gitdir: ../repo/.git/worktrees/feature\n',
+    );
+    expect(await resolve(worktree)).toBe(repo);
+  });
+
+  it('finds the main repository in the forward slashes git writes on Windows', () => {
+    const find = (gitdir: string) =>
+      mainRepository('C:\\work\\feature', gitdir, win32);
+    expect(find('C:/work/repo/.git/worktrees/feature')).toBe('C:\\work\\repo');
+    expect(find('C:/work/repo/.git/modules/lib')).toBeNull();
   });
 
   it('treats a git submodule as its own project', async () => {
