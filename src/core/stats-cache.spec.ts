@@ -24,17 +24,13 @@ describe('readStatsCache', () => {
     expect(await readStatsCache(directory)).toBeNull();
   });
 
-  it('reads sessions, models and hours, filling missing hours with 0', async () => {
+  it('reads sessions and hours, filling missing hours with 0', async () => {
     const stats = {
       firstSessionDate: '2026-01-04T08:00:00.000Z',
       dailyActivity: [
         { date: '2026-01-04', sessionCount: 3, messageCount: 10 },
         { date: '2026-01-05', sessionCount: 1, messageCount: 2 },
       ],
-      modelUsage: {
-        'claude-opus-4-1': { outputTokens: 500, inputTokens: 9 },
-        'claude-haiku-4': { outputTokens: 20 },
-      },
       hourCounts: { '9': 4, '23': 2 },
     };
     await writeFile(join(directory, 'stats-cache.json'), JSON.stringify(stats));
@@ -42,7 +38,6 @@ describe('readStatsCache', () => {
     expect(cache?.firstSessionDate).toBe('2026-01-04T08:00:00.000Z');
     expect(cache?.dailySessions.get('2026-01-04')).toBe(3);
     expect(cache?.dailySessions.get('2026-01-05')).toBe(1);
-    expect(cache?.outputTokensByModel.get('claude-opus-4-1')).toBe(500);
     expect(cache?.hourCounts).toHaveLength(24);
     expect(cache?.hourCounts[9]).toBe(4);
     expect(cache?.hourCounts[23]).toBe(2);

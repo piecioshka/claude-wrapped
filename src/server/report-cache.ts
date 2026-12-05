@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { isRecord } from '../core/json.ts';
 import {
   REPORT_FORMAT,
   REPORT_YEAR,
@@ -29,10 +30,6 @@ export function cacheDirectoryFor(
 ): string {
   const base = env.XDG_CACHE_HOME || join(home, '.cache');
   return join(base, 'claude-wrapped');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isReport(value: unknown): value is WrappedReport {

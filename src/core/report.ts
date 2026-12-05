@@ -2,19 +2,20 @@ import {
   REPORT_YEAR,
   WORDS_PER_BOOK,
   WORDS_PER_TOKEN,
-  type DateRange,
   type WrappedReport,
 } from '../shared/report.ts';
 import { pickArchetype } from './archetype.ts';
 import { busiestDay, dateRange, longestStreak } from './days.ts';
 import { localDay, localHour } from './local-time.ts';
-import { modelName } from './model-name.ts';
 import { resolveProject } from './projects.ts';
-import { rank, summarizeProjects, summarizeTools } from './rankings.ts';
+import {
+  summarizeModels,
+  summarizeProjects,
+  summarizeTools,
+} from './rankings.ts';
 import type { StatsCache } from './stats-cache.ts';
 import type { TranscriptData } from './transcripts.ts';
 
-const SYNTHETIC_MODEL = '<synthetic>';
 const PREFIX = `${REPORT_YEAR}-`;
 
 export interface ReportInput {
@@ -51,10 +52,12 @@ interface Days {
   cutoff: string | null;
 }
 
-function transcriptActivity(data: TranscriptData): {
+interface TranscriptActivity {
   sessions: Map<string, number>;
   days: Set<string>;
-} {
+}
+
+function transcriptActivity(data: TranscriptData): TranscriptActivity {
   const sessions = new Map<string, number>();
   for (const item of data.sessions) {
     addAll(sessions, localDay(item.startedAt), 1);
@@ -87,8 +90,10 @@ function fromStats(
  * Days up to the cutoff come from stats; the cutoff day is partial in stats,
  * so it takes the larger session count; later days come from transcripts.
  */
-function activityDays(stats: StatsCache | null, data: TranscriptData): Days {
-  const transcript = transcriptActivity(data);
+function activityDays(
+  stats: StatsCache | null,
+  transcript: TranscriptActivity,
+): Days {
   const statDays = statsDays(stats);
   const cutoff = statDays[statDays.length - 1] ?? null;
   const { perDay, active } = fromStats(stats, statDays);
@@ -106,46 +111,32 @@ function addAll(target: Map<string, number>, key: string, value: number) {
   target.set(key, (target.get(key) ?? 0) + value);
 }
 
-interface Usage {
-  tokens: Map<string, number>;
-  hours: number[];
-  range: DateRange | null;
-}
-
 /** Lifetime stats count only when the whole history lies in the year. */
 function lifetimeStats(stats: StatsCache | null): StatsCache | null {
   return stats !== null &&
     stats.firstSessionDate !== null &&
-    inYear(stats.firstSessionDate)
+    inYear(stats.firstSessionDate) &&
+    stats.dailySessions.size > 0 &&
+    [...stats.dailySessions.keys()].every((day) => day.startsWith(PREFIX))
     ? stats
     : null;
 }
 
-function usageFrom(
-  stats: StatsCache | null,
-  data: TranscriptData,
-  days: Days,
-): Usage {
-  const { cutoff } = days;
-  const lifetime = cutoff === null ? null : lifetimeStats(stats);
-  const tokens = new Map<string, number>(lifetime?.outputTokensByModel);
-  tokens.delete(SYNTHETIC_MODEL);
+/** Lifetime hours with the sessions after them, else transcripts alone. */
+function sessionHours(
+  lifetime: StatsCache | null,
+  sessions: TranscriptData['sessions'],
+  cutoff: string | null,
+): number[] {
   const hours = lifetime === null ? emptyHours() : [...lifetime.hourCounts];
-  const after = (timestamp: string) =>
-    cutoff === null || lifetime === null || localDay(timestamp) > cutoff;
-  for (const message of data.messages.filter((m) => after(m.timestamp))) {
-    addAll(tokens, message.model, message.outputTokens);
+  const counted = lifetime === null ? '' : (cutoff ?? '');
+  for (const { startedAt } of sessions) {
+    if (localDay(startedAt) > counted) {
+      const hour = localHour(startedAt);
+      hours[hour] = (hours[hour] ?? 0) + 1;
+    }
   }
-  for (const item of data.sessions.filter((s) => after(s.startedAt))) {
-    const hour = localHour(item.startedAt);
-    hours[hour] = (hours[hour] ?? 0) + 1;
-  }
-  const seen = [
-    ...data.messages.map((m) => m.timestamp),
-    ...data.sessions.map((s) => s.startedAt),
-  ].map(localDay);
-  const range = dateRange(lifetime === null ? seen : [...days.active]);
-  return { tokens, hours, range };
+  return hours;
 }
 
 function emptyHours(): number[] {
@@ -171,53 +162,46 @@ export async function buildReport(
   input: ReportInput,
 ): Promise<WrappedReport | null> {
   const data = yearOnly(input.transcripts);
-  const days = activityDays(input.stats, data);
-  const { perDay } = days;
-  const activeDays = [...days.active];
-  const transcriptDays = [
-    ...data.sessions.map((item) => item.startedAt),
-    ...data.messages.map((item) => item.timestamp),
-    ...data.tools.map((item) => item.timestamp),
-  ].map(localDay);
-  if (activeDays.length === 0 && transcriptDays.length === 0) {
+  const recorded = transcriptActivity(data);
+  const { perDay, active, cutoff } = activityDays(input.stats, recorded);
+  if (active.size === 0 && recorded.days.size === 0) {
     return null;
   }
-  const usage = usageFrom(input.stats, data, days);
+  const lifetime = lifetimeStats(input.stats);
+  const hours = sessionHours(lifetime, data.sessions, cutoff);
   const projects = summarizeProjects(
     await projectSessions(data.sessions, input.resolveRoot ?? resolveProject),
   );
   const toolSummary = summarizeTools(data.tools);
-  const streak = longestStreak(activeDays);
-  const outputTokens = [...usage.tokens.values()].reduce((a, b) => a + b, 0);
-  const models = new Map<string, number>();
-  usage.tokens.forEach((value, id) => addAll(models, modelName(id), value));
+  const streak = longestStreak([...active]);
+  // Stats repeat a message for each of its lines, so tokens never come from there.
+  const outputTokens = data.messages.reduce((a, b) => a + b.outputTokens, 0);
+  const activity = dateRange([...active]);
+  const transcripts = dateRange([...recorded.days]);
   return {
     year: REPORT_YEAR,
     generatedAt: input.now.toISOString(),
     sessions: [...perDay.values()].reduce((a, b) => a + b, 0),
-    activeDays: activeDays.length,
+    activeDays: active.size,
     longestStreak: streak,
     busiestDay: busiestDay(perDay),
     outputTokens,
     books: Math.round((outputTokens * WORDS_PER_TOKEN) / WORDS_PER_BOOK),
-    models: rank(models, models.size),
-    hours: usage.hours,
-    projects: projects.projects,
-    projectCount: projects.projectCount,
-    tools: toolSummary.tools,
-    skills: toolSummary.skills,
-    agents: toolSummary.agents,
+    models: summarizeModels(data.messages),
+    hours,
+    ...projects,
+    ...toolSummary,
     archetype: pickArchetype({
-      hours: usage.hours,
+      hours,
       agents: toolSummary.agents,
       transcriptSessions: data.sessions.length,
       longestStreakDays: streak?.days ?? 0,
       projectCount: projects.projectCount,
     }),
     coverage: {
-      activity: dateRange(activeDays),
-      usage: usage.range,
-      transcripts: dateRange(transcriptDays),
+      activity,
+      hours: lifetime === null ? transcripts : activity,
+      transcripts,
     },
   };
 }

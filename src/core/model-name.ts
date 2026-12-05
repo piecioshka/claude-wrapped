@@ -1,5 +1,9 @@
 const MODEL_ID = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/;
 
+export function isClaudeModel(id: string): boolean {
+  return MODEL_ID.test(id);
+}
+
 /** Display name of a model id: `claude-opus-4-5-20251101` -> `Opus 4.5`. */
 export function modelName(id: string): string {
   const match = MODEL_ID.exec(id);

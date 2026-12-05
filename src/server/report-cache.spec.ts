@@ -40,7 +40,7 @@ const REPORT: WrappedReport = {
   skills: [],
   agents: 0,
   archetype: null,
-  coverage: { activity: null, usage: null, transcripts: null },
+  coverage: { activity: null, hours: null, transcripts: null },
 };
 
 describe('report cache', () => {

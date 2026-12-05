@@ -2,10 +2,14 @@ export const REPORT_YEAR = 2026;
 export const WORDS_PER_BOOK = 90_000;
 export const WORDS_PER_TOKEN = 0.75;
 /** Raise whenever WrappedReport or the counting rules change; it invalidates cached reports. */
-export const REPORT_FORMAT = 1;
+export const REPORT_FORMAT = 2;
 export interface RankedItem {
   name: string;
   count: number;
+}
+export interface RankedModel extends RankedItem {
+  /** False for other models, whose names can be private. */
+  isClaude: boolean;
 }
 export interface DateRange {
   from: string; // YYYY-MM-DD, local
@@ -23,7 +27,7 @@ export interface WrappedReport {
   busiestDay: { date: string; sessions: number } | null;
   outputTokens: number;
   books: number;
-  models: RankedItem[]; // by output tokens, descending, display names
+  models: RankedModel[]; // by output tokens, descending, display names
   hours: number[]; // 24 entries, sessions started per local hour
   projects: RankedItem[]; // top 5 by sessions
   projectCount: number;
@@ -33,8 +37,8 @@ export interface WrappedReport {
   archetype: ArchetypeId | null;
   coverage: {
     activity: DateRange | null; // sessions, days, streak
-    usage: DateRange | null; // tokens, models, hours
-    transcripts: DateRange | null; // projects, tools, skills, agents
+    hours: DateRange | null;
+    transcripts: DateRange | null; // tokens, models, projects, tools, skills, agents
   };
 }
 export type ReportState =

@@ -21,14 +21,14 @@ const EVIDENCE: Record<ArchetypeId, Evidence> = {
       t('archetype.night-owl.evidence', {
         share: formatShare(hourShare(hours, NIGHT_HOURS)),
       }),
-    range: ({ coverage }) => coverage.usage,
+    range: ({ coverage }) => coverage.hours,
   },
   'early-bird': {
     text: ({ hours }, { t, formatShare }) =>
       t('archetype.early-bird.evidence', {
         share: formatShare(hourShare(hours, MORNING_HOURS)),
       }),
-    range: ({ coverage }) => coverage.usage,
+    range: ({ coverage }) => coverage.hours,
   },
   conductor: {
     text: ({ agents }, { plural }) =>

@@ -1,5 +1,6 @@
 import { sep } from 'node:path';
-import type { RankedItem } from '../shared/report.ts';
+import type { RankedItem, RankedModel } from '../shared/report.ts';
+import { isClaudeModel, modelName } from './model-name.ts';
 import type { TranscriptData } from './transcripts.ts';
 
 const TOP = 5;
@@ -11,7 +12,7 @@ function sortTop(items: RankedItem[], limit = TOP): RankedItem[] {
     .slice(0, limit);
 }
 
-export function rank(counts: Map<string, number>, limit = TOP): RankedItem[] {
+function rank(counts: Map<string, number>, limit = TOP): RankedItem[] {
   return sortTop(
     [...counts].map(([name, count]) => ({ name, count })),
     limit,
@@ -20,6 +21,25 @@ export function rank(counts: Map<string, number>, limit = TOP): RankedItem[] {
 
 function increment(counts: Map<string, number>, key: string, by = 1) {
   counts.set(key, (counts.get(key) ?? 0) + by);
+}
+
+/** All models by the tokens they wrote. */
+export function summarizeModels(
+  messages: TranscriptData['messages'],
+): RankedModel[] {
+  const tokens = new Map<string, number>();
+  const claude = new Set<string>();
+  for (const { model, outputTokens } of messages) {
+    const name = modelName(model);
+    increment(tokens, name, outputTokens);
+    if (isClaudeModel(model)) {
+      claude.add(name);
+    }
+  }
+  return rank(tokens, tokens.size).map((item) => ({
+    ...item,
+    isClaude: claude.has(item.name),
+  }));
 }
 
 function toolLabel(name: string): string {

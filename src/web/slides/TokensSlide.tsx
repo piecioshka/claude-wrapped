@@ -59,7 +59,7 @@ export function TokensSlide({ report }: { report: WrappedReport }) {
       ) : (
         <FirstBook tokens={outputTokens} />
       )}
-      <Coverage range={report.coverage.usage} />
+      <Coverage range={report.coverage.transcripts} />
     </div>
   );
 }

@@ -4,8 +4,9 @@ const DATES = 'paragraph: Based on 2026-01-10 - 2026-02-04';
 
 /**
  * Written by hand from e2e/fixtures/claude, never computed by app code:
- * 5 sessions on 4 days, 40,000 tokens (30,000 of the 90,000 words of a book),
- * one of the 5 sessions started at 23:00.
+ * 5 sessions on 4 days, one of them started at 23:00; 10,000 tokens (7,500 of
+ * the 90,000 words of a book), although one message spans three lines and the
+ * stats claim 40,000.
  */
 const STORY: [string, string[]][] = [
   ['intro', ['heading "Your 2026 with Claude Code"']],
@@ -20,8 +21,8 @@ const STORY: [string, string[]][] = [
   [
     'tokens',
     [
-      'heading "Claude wrote you 40,000 tokens"',
-      'paragraph: That is 33% of your first book.',
+      'heading "Claude wrote you 10,000 tokens"',
+      'paragraph: That is 8% of your first book.',
       DATES,
     ],
   ],

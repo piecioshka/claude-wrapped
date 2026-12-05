@@ -21,7 +21,7 @@ export function HoursSlide({ report }: { report: WrappedReport }) {
       </h2>
       <p className="poster-note">{plural('slide.hours.note', top)}</p>
       <HoursChart hours={hours} peak={peak} label={t('slide.hours.chart')} />
-      <Coverage range={report.coverage.usage} />
+      <Coverage range={report.coverage.hours} />
     </div>
   );
 }

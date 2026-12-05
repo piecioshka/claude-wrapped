@@ -103,7 +103,7 @@ describe('cardModel', () => {
 
   it('shortens a very long model name', () => {
     const name = 'a-model-with-an-unreasonably-long-identifier-v2';
-    const card = model({ models: [{ name, count: 1 }] });
+    const card = model({ models: [{ name, count: 1, isClaude: true }] });
     expect(card.stats.at(-1)?.value.length).toBeLessThanOrEqual(24);
   });
 

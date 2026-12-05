@@ -35,7 +35,7 @@ export function ModelSlide({ report }: { report: WrappedReport }) {
           ))}
         </ul>
       )}
-      <Coverage range={report.coverage.usage} />
+      <Coverage range={report.coverage.transcripts} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { isRecord, type Json } from './json.ts';
 
 export interface SessionStart {
   id: string;
@@ -28,15 +29,9 @@ interface Accumulator {
   anonymous: number;
 }
 
-type Json = Record<string, unknown>;
-
 const CONCURRENCY = 8;
 const SYNTHETIC_MODEL = '<synthetic>';
 const RELEVANT_LINE = /"type":\s?"(?:user|assistant)"/;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;

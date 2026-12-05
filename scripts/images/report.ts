@@ -11,9 +11,9 @@ export const REPORT: WrappedReport = {
   outputTokens: 162_004_210,
   books: 1350,
   models: [
-    { name: 'Opus 5.5', count: 118_000_000 },
-    { name: 'Sonnet 5', count: 30_004_210 },
-    { name: 'Haiku 4.5', count: 14_000_000 },
+    { name: 'Opus 5.5', count: 118_000_000, isClaude: true },
+    { name: 'Sonnet 5', count: 30_004_210, isClaude: true },
+    { name: 'Haiku 4.5', count: 14_000_000, isClaude: true },
   ],
   // Adds up to the 864 sessions above.
   hours: [
@@ -46,7 +46,7 @@ export const REPORT: WrappedReport = {
   archetype: 'conductor',
   coverage: {
     activity: { from: '2026-01-05', to: '2026-12-04', activeDays: 142 },
-    usage: { from: '2026-01-05', to: '2026-12-04', activeDays: 142 },
+    hours: { from: '2026-01-05', to: '2026-12-04', activeDays: 142 },
     transcripts: { from: '2026-09-07', to: '2026-12-04', activeDays: 41 },
   },
 };

@@ -1,18 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isRecord } from './json.ts';
 
 export interface StatsCache {
   firstSessionDate: string | null;
   dailySessions: Map<string, number>;
   dailyMessages: Map<string, number>;
-  outputTokensByModel: Map<string, number>;
   hourCounts: number[];
-}
-
-type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function toNumber(value: unknown): number {
@@ -28,14 +22,6 @@ function readDaily(
     if (isRecord(entry) && typeof entry.date === 'string') {
       result.set(entry.date, toNumber(entry[field]));
     }
-  }
-  return result;
-}
-
-function readModelTokens(raw: unknown): Map<string, number> {
-  const result = new Map<string, number>();
-  for (const [model, usage] of Object.entries(isRecord(raw) ? raw : {})) {
-    result.set(model, isRecord(usage) ? toNumber(usage.outputTokens) : 0);
   }
   return result;
 }
@@ -67,7 +53,6 @@ export async function readStatsCache(
         : null,
     dailySessions: readDaily(parsed.dailyActivity, 'sessionCount'),
     dailyMessages: readDaily(parsed.dailyActivity, 'messageCount'),
-    outputTokensByModel: readModelTokens(parsed.modelUsage),
     hourCounts: readHours(parsed.hourCounts),
   };
 }

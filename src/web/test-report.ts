@@ -14,8 +14,8 @@ export function testReport(
     outputTokens: 162_004_210,
     books: 1350,
     models: [
-      { name: 'Opus 5.5', count: 118_000_000 },
-      { name: 'Sonnet 5', count: 44_004_210 },
+      { name: 'Opus 5.5', count: 118_000_000, isClaude: true },
+      { name: 'Sonnet 5', count: 44_004_210, isClaude: true },
     ],
     hours: [
       6, 3, 1, 0, 0, 2, 8, 24, 56, 71, 84, 68, 55, 72, 80, 74, 66, 52, 40, 36,
@@ -35,7 +35,7 @@ export function testReport(
     archetype: 'marathoner',
     coverage: {
       activity: { from: '2026-01-02', to: '2026-11-28', activeDays: 142 },
-      usage: { from: '2026-01-03', to: '2026-11-29', activeDays: 141 },
+      hours: { from: '2026-01-03', to: '2026-11-29', activeDays: 141 },
       transcripts: { from: '2026-10-01', to: '2026-11-30', activeDays: 40 },
     },
     ...overrides,

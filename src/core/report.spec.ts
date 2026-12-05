@@ -1,6 +1,9 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { StatsCache } from './stats-cache.ts';
-import type { TranscriptData } from './transcripts.ts';
+import { readStatsCache, type StatsCache } from './stats-cache.ts';
+import { scanTranscripts, type TranscriptData } from './transcripts.ts';
 import { buildReport } from './report.ts';
 
 const NOW = new Date(2026, 11, 4, 12);
@@ -18,7 +21,6 @@ function stats(overrides: Partial<StatsCache> = {}): StatsCache {
     firstSessionDate: at(1, 1),
     dailySessions: new Map(),
     dailyMessages: new Map(),
-    outputTokensByModel: new Map(),
     hourCounts: Array.from({ length: 24 }, () => 0),
     ...overrides,
   };
@@ -100,26 +102,27 @@ describe('buildReport', () => {
     expect(report?.sessions).toBe(3);
     expect(report?.activeDays).toBe(2);
     expect(report?.outputTokens).toBe(900);
-    expect(report?.models).toEqual([{ name: 'Opus 4.5', count: 900 }]);
+    expect(report?.models).toEqual([
+      { name: 'Opus 4.5', count: 900, isClaude: true },
+    ]);
     expect(report?.hours[9]).toBe(2);
     expect(report?.hours[23]).toBe(1);
-    expect(report?.coverage.usage).toEqual({
-      from: date(3, 1),
-      to: date(3, 2),
-      activeDays: 2,
+    const range = { from: date(3, 1), to: date(3, 2), activeDays: 2 };
+    expect(report?.coverage).toMatchObject({
+      transcripts: range,
+      hours: range,
     });
     expect(report?.generatedAt).toBe(NOW.toISOString());
     expect(report?.year).toBe(2026);
   });
 
-  it('adds lifetime totals to later transcripts when the history starts in 2026', async () => {
+  it('adds lifetime hours to later transcripts when the history lies in 2026', async () => {
     const hourCounts = Array.from({ length: 24 }, () => 0);
     hourCounts[10] = 4;
     const report = await buildReport({
       stats: stats({
         firstSessionDate: at(2, 1),
         dailySessions: new Map([[date(2, 10), 4]]),
-        outputTokensByModel: new Map([['claude-opus-5', 1000]]),
         hourCounts,
       }),
       transcripts: transcripts({
@@ -132,23 +135,25 @@ describe('buildReport', () => {
       }),
       now: NOW,
     });
-    expect(report?.outputTokens).toBe(1250);
+    expect(report?.outputTokens).toBe(750);
     expect(report?.models).toEqual([
-      { name: 'Opus 5', count: 1200 },
-      { name: 'Fable 5.2', count: 50 },
+      { name: 'Opus 5', count: 700, isClaude: true },
+      { name: 'Fable 5.2', count: 50, isClaude: true },
     ]);
     expect(report?.hours[10]).toBe(5);
-    expect(report?.coverage.usage).toEqual(report?.coverage.activity);
-    expect(report?.coverage.usage?.from).toBe(date(2, 10));
-    expect(report?.coverage.usage?.to).toBe(date(2, 12));
+    expect(report?.coverage).toMatchObject({
+      activity: { from: date(2, 10), to: date(2, 12) },
+      hours: { from: date(2, 10), to: date(2, 12) },
+      transcripts: { from: date(2, 9), to: date(2, 12) },
+    });
   });
 
-  it('uses transcripts alone when the history started before 2026', async () => {
+  it('takes hours from transcripts alone when the history started before 2026', async () => {
     const report = await buildReport({
       stats: stats({
         firstSessionDate: at(6, 1, 12, 2025),
         dailySessions: new Map([[date(2, 10), 4]]),
-        outputTokensByModel: new Map([['claude-opus-5', 99999]]),
+        hourCounts: Array.from({ length: 24 }, () => 9),
       }),
       transcripts: transcripts({
         sessions: [session('a', at(2, 11, 10))],
@@ -159,8 +164,8 @@ describe('buildReport', () => {
       }),
       now: NOW,
     });
-    expect(report?.outputTokens).toBe(700);
-    expect(report?.coverage.usage).toEqual({
+    expect(report?.hours.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(report?.coverage.hours).toEqual({
       from: date(2, 9),
       to: date(2, 11),
       activeDays: 2,
@@ -333,7 +338,7 @@ describe('buildReport', () => {
 });
 
 describe('buildReport edge cases', () => {
-  it('makes lifetime usage coverage equal to activity coverage (stats only)', async () => {
+  it('gives lifetime hours the activity range, and tokens none, with stats only', async () => {
     const report = await buildReport({
       stats: stats({
         firstSessionDate: at(1, 1),
@@ -341,51 +346,108 @@ describe('buildReport edge cases', () => {
           [date(1, 5), 1],
           [date(1, 9), 2],
         ]),
-        outputTokensByModel: new Map([['claude-opus-5', 10]]),
       }),
       transcripts: transcripts(),
       now: NOW,
     });
-    expect(report?.coverage.usage).toEqual(report?.coverage.activity);
-    expect(report?.coverage.usage).toEqual({
+    expect(report?.coverage.hours).toEqual({
       from: date(1, 5),
       to: date(1, 9),
       activeDays: 2,
     });
+    expect(report?.coverage.activity).toEqual(report?.coverage.hours);
+    expect(report?.coverage.transcripts).toBeNull();
+    expect(report?.outputTokens).toBe(0);
+    expect(report?.models).toEqual([]);
   });
 
-  it('ignores lifetime totals when stats hold no days of the year', async () => {
+  it('ignores lifetime hours once the history reaches 2027', async () => {
     const report = await buildReport({
       stats: stats({
-        firstSessionDate: at(1, 1),
-        dailySessions: new Map([[date(5, 1, 2025), 3]]),
-        outputTokensByModel: new Map([['claude-opus-5', 1000]]),
+        dailySessions: new Map([
+          [date(2, 10), 1],
+          [date(1, 3, 2027), 50],
+        ]),
+        hourCounts: Array.from({ length: 24 }, () => 51),
       }),
       transcripts: transcripts({
-        sessions: [session('a', at(2, 11, 10))],
-        messages: [
-          { timestamp: at(2, 11), model: 'claude-opus-5', outputTokens: 200 },
+        sessions: [
+          session('a', at(2, 10, 23)),
+          session('b', at(1, 3, 23, 2027)),
         ],
       }),
-      now: NOW,
+      now: new Date(2027, 0, 4, 12),
     });
-    expect(report?.outputTokens).toBe(200);
+    expect(report?.sessions).toBe(1);
+    expect(report?.hours[23]).toBe(1);
+    expect(report?.hours.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(report?.coverage.hours).toEqual(report?.coverage.transcripts);
   });
 
-  it('keeps the synthetic model out of lifetime totals', async () => {
-    const report = await buildReport({
-      stats: stats({
-        dailySessions: new Map([[date(1, 5), 1]]),
-        outputTokensByModel: new Map([
-          ['claude-opus-5', 10],
-          ['<synthetic>', 99],
-        ]),
+  it('counts a message once, whatever the lifetime totals in stats say', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'wrapped-report-'));
+    const line = (timestamp: string) =>
+      JSON.stringify({
+        type: 'assistant',
+        sessionId: 'a',
+        timestamp,
+        message: {
+          id: 'one-message',
+          model: 'claude-opus-5',
+          usage: { output_tokens: 1000 },
+          content: [],
+        },
+      });
+    await mkdir(join(directory, 'projects', 'acme'), { recursive: true });
+    await writeFile(
+      join(directory, 'projects', 'acme', 'a.jsonl'),
+      [at(3, 5), at(3, 5), at(3, 5)].map(line).join('\n'),
+    );
+    await writeFile(
+      join(directory, 'stats-cache.json'),
+      JSON.stringify({
+        firstSessionDate: at(1, 5),
+        dailyActivity: [
+          { date: date(1, 5), sessionCount: 1, messageCount: 1 },
+          { date: date(3, 5), sessionCount: 1, messageCount: 3 },
+        ],
+        modelUsage: { 'claude-opus-5': { outputTokens: 9_000_000 } },
+        hourCounts: { '12': 2 },
       }),
-      transcripts: transcripts(),
+    );
+    const report = await buildReport({
+      stats: await readStatsCache(directory),
+      transcripts: await scanTranscripts(directory, () => undefined),
       now: NOW,
     });
-    expect(report?.outputTokens).toBe(10);
-    expect(report?.models).toEqual([{ name: 'Opus 5', count: 10 }]);
+    await rm(directory, { recursive: true, force: true });
+    expect(report?.outputTokens).toBe(1000);
+    expect(report?.books).toBe(0);
+    expect(report?.models).toEqual([
+      { name: 'Opus 5', count: 1000, isClaude: true },
+    ]);
+    expect(report?.sessions).toBe(2);
+    expect(report?.coverage.transcripts?.from).toBe(date(3, 5));
+    expect(report?.coverage.hours?.from).toBe(date(1, 5));
+  });
+
+  it('marks only Claude models as such', async () => {
+    const message = (model: string, outputTokens: number) => ({
+      timestamp: at(3, 1),
+      model,
+      outputTokens,
+    });
+    const report = await buildReport({
+      stats: null,
+      transcripts: transcripts({
+        messages: [message('acme-gateway', 9), message('claude-opus-5', 1)],
+      }),
+      now: NOW,
+    });
+    expect(report?.models).toEqual([
+      { name: 'acme-gateway', count: 9, isClaude: false },
+      { name: 'Opus 5', count: 1, isClaude: true },
+    ]);
   });
 
   it('never merges different roots that share a display name', async () => {
@@ -415,7 +477,6 @@ describe('buildReport edge cases', () => {
           [date(1, 5), 5],
           [date(1, 10), 1],
         ]),
-        outputTokensByModel: new Map([['claude-opus-5', 100]]),
       }),
       transcripts: transcripts({
         sessions: [
@@ -424,14 +485,10 @@ describe('buildReport edge cases', () => {
           session('c', at(1, 10, 10)),
           session('d', at(1, 10, 11)),
         ],
-        messages: [
-          { timestamp: at(1, 10), model: 'claude-opus-5', outputTokens: 40 },
-        ],
       }),
       now: NOW,
     });
     expect(report?.sessions).toBe(5 + 3);
-    expect(report?.outputTokens).toBe(100);
   });
 
   it('counts days with messages but no new session as active', async () => {
