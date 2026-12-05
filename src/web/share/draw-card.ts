@@ -16,6 +16,10 @@ const COMMAND = { ...COLUMN, y: 1522, height: 52 };
 const YEAR_BASELINE = 208;
 const ROW_HEIGHT = 50;
 const SMALLEST_ROW = 26;
+/** Leaves the animal its room when the numbers are short. */
+const TALLEST_ROW = 76;
+/** Keeps the dates closer to the numbers below them than to those above. */
+const DATES_GAP = { above: 20, below: 6 };
 
 type Context = CanvasRenderingContext2D;
 type Print = () => void;
@@ -68,9 +72,9 @@ async function wrapYear(ctx: Context, year: string, inks: Inks) {
   return [line.fit(box), line.fit({ ...box, y: box.y + HEIGHT })];
 }
 
-/** Short lines grow until they fill the column, long ones stay legible. */
+/** Short lines grow towards the full column, long ones stay legible. */
 function rowHeight(line: Line): number {
-  const filled = line.heightAt(COLUMN.width, WIDEST);
+  const filled = Math.min(TALLEST_ROW, line.heightAt(COLUMN.width, WIDEST));
   const longest = line.heightAt(COLUMN.width, 80);
   return Math.max(
     SMALLEST_ROW,
@@ -105,14 +109,17 @@ async function setRows(ctx: Context, model: CardModel, inks: Inks) {
   const rows = await Promise.all(
     cardRows(model, inks).map(async ({ parts, small }) => {
       const line = await setLine(ctx, parts, '0');
-      return { line, height: small ? SMALLEST_ROW : rowHeight(line) };
+      return small
+        ? { line, height: SMALLEST_ROW, gap: DATES_GAP }
+        : { line, height: rowHeight(line), gap: { above: 0, below: 0 } };
     }),
   );
   let y = FIELD.bottom - 6;
-  rows.reverse().forEach(({ line, height }) => {
+  rows.reverse().forEach(({ line, height, gap }) => {
     // Room for descenders, which grow with the letters.
-    y -= height * 1.36 + 13;
+    y -= height * 1.36 + 13 + gap.below;
     prints.push(line.fit({ ...COLUMN, y, height }));
+    y -= gap.above;
   });
   return { prints, top: y };
 }
