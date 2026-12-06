@@ -5,12 +5,15 @@ import { useReport, type UseReport } from './report/useReport.ts';
 import { Empty } from './screens/Empty.tsx';
 import { Failure } from './screens/Failure.tsx';
 import { Loading } from './screens/Loading.tsx';
+import { ShareActions } from './share/ShareActions.tsx';
+import { useProjectNames } from './share/useProjectNames.ts';
 import { buildSlides } from './slides/build-slides.tsx';
 import { Story } from './story/Story.tsx';
 
 function Screen({ report }: { report: UseReport }) {
   const i18n = useI18n();
   const { state, refreshing, refresh } = report;
+  const [showProjects, toggleProjects] = useProjectNames();
 
   if (state?.status === 'empty') {
     return (
@@ -20,9 +23,22 @@ function Screen({ report }: { report: UseReport }) {
   // From here a report always wins: a scan or an error must not end the story.
   if (report.report) {
     const failed = state?.status === 'error';
+    const data = report.report;
+    const slides = buildSlides(data, i18n, { showProjects });
     return (
       <RefreshContext value={{ refreshing, failed, refresh }}>
-        <Story slides={buildSlides(report.report, i18n)} />
+        <Story
+          slides={slides}
+          actions={(current) => (
+            <ShareActions
+              report={data}
+              slides={slides}
+              current={current}
+              showProjects={showProjects}
+              onToggleProjects={toggleProjects}
+            />
+          )}
+        />
       </RefreshContext>
     );
   }

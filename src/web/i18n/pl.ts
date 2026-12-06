@@ -146,7 +146,14 @@ export const pl: Messages & Record<string, string> = {
   'archetype.explorer.evidence.other': 'Pracujesz w {count} projektach.',
   'share.slide': 'Twoja karta',
   'share.heading': 'Twój rok na jednym obrazku',
-  'share.switch': 'Pokaż nazwy projektów',
+  'share.names': 'Nazwy projektów',
+  'share.menu': 'Udostępnij',
+  'share.busy': 'Udostępnianie… {progress}',
+  'share.video': 'Wideo (MP4)',
+  'share.gif': 'Animacja (GIF)',
+  'share.image': 'Ten slajd (PNG)',
+  'share.failed':
+    'Nie udało się zrobić pliku. Spróbuj jeszcze raz albo wybierz inny format.',
   'share.download': 'Pobierz PNG',
   'share.preview': 'Podgląd karty',
   'share.error':

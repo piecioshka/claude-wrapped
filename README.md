@@ -33,6 +33,8 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 ## A card to show off 🖼️
 
+The **Share** button below the story saves a 25-second video (MP4), an animated GIF or the slide on screen (PNG). The eye button next to it shows or hides your project names everywhere.
+
 <table>
   <tr>
     <td><img src="docs/screenshots/card.png" width="200" alt="The share card: a conductor with 864 sessions, 142 active days and 286 books of text"></td>
@@ -46,7 +48,8 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 - 🎬 A story, not a dashboard _(it plays by itself; pause, skip and go back whenever you like)_
 - 📱 A card that fits a phone story _(PNG, 1080x1920)_
-- 🙈 Project names stay off the card _(until you decide to show them)_
+- 🎞️ Share the whole story as a video or a GIF, or one slide as a picture _(MP4 1080x1920, made in your browser)_
+- 🙈 Project names stay hidden _(until you show them; one switch covers the story, the card and every file)_
 - 📏 Honest numbers _(only tokens Claude wrote, no guessed months, dates on every slide with data)_
 - 🌍 English and Polish
 - 🌗 Light and dark theme
@@ -79,6 +82,6 @@ Setup, scripts and architecture are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License ⚖️
 
-[The MIT License](https://piecioshka.mit-license.org) @ 2026. The bundled [Anybody](https://github.com/Etcetera-Type-Co/Anybody) typeface comes under the [SIL Open Font License](src/web/public/anybody-font-license.txt).
+[The MIT License](https://piecioshka.mit-license.org) @ 2026. The bundled [Anybody](https://github.com/Etcetera-Type-Co/Anybody) typeface comes under the [SIL Open Font License](src/web/public/anybody-font-license.txt), the video encoder [Mediabunny](https://github.com/Vanilagy/mediabunny) under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) and the GIF encoder [gifenc](https://github.com/mattdesl/gifenc) under the MIT License.
 
 Claude Wrapped is an unofficial project. It is not affiliated with or endorsed by Anthropic.

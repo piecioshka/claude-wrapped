@@ -8,3 +8,6 @@ One fact per line: `- [YYYY-MM-DD] [category] fact`, categories `project`, `pitf
 - [2026-12-05] [decision] The card names a model only if it is a Claude model; other names can be private.
 - [2026-12-05] [pitfall] `npm run images` sometimes times out on a screenshot ("waiting for element to be stable"); run it again.
 - [2026-12-05] [decision] The name stays Claude Wrapped, although `nateherkai/claude-wrapped` exists.
+- [2026-12-06] [decision] Exports (MP4, GIF, PNG of a slide) are made in the browser: a slide is laid out off screen at 540x960, serialized into an SVG `foreignObject` with the page CSS and the Anybody font as data URLs, and drawn on a 1080x1920 canvas frame by frame. No screen capture, no permission prompt.
+- [2026-12-06] [pitfall] The export picture has no `html` or `body`: tokens and body type are copied onto `.export-root` (`src/web/export/snapshot.ts`), and CSS animations are switched off there. Motion comes only from `SlideClock` (`useEntrance`) and `printedAt` in `src/web/export/timeline.ts`, which mirrors `.print` in `slides.css`; change both together.
+- [2026-12-06] [decision] Project names are hidden by default (`localStorage` `claude-wrapped:projects`); hidden names leave out the projects slide and the card's projects line, in the story and in every export.

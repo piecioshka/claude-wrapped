@@ -13,12 +13,14 @@ import { ShareSlide } from './ShareSlide.tsx';
 
 vi.mock('./draw-card.ts', () => ({ drawCard: vi.fn(() => Promise.resolve()) }));
 
-function show(report = testReport()) {
-  render(
+function show(report = testReport(), showProjects = false) {
+  const slide = (shown: boolean) => (
     <I18nProvider>
-      <ShareSlide report={report} />
-    </I18nProvider>,
+      <ShareSlide report={report} showProjects={shown} />
+    </I18nProvider>
   );
+  const { rerender } = render(slide(showProjects));
+  return (shown: boolean) => rerender(slide(shown));
 }
 
 function drawnProjects(): string[] | undefined {
@@ -46,13 +48,10 @@ describe('ShareSlide', () => {
     vi.restoreAllMocks();
   });
 
-  it('hides project names at first and draws them after the switch', () => {
-    show();
-    const toggle = screen.getByRole('switch', { name: 'Show project names' });
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
+  it('draws project names only while they are shown', () => {
+    const showNames = show();
     expect(drawnProjects()).toEqual([]);
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    showNames(true);
     expect(drawnProjects()).toEqual(['acme-api', 'acme-web']);
   });
 
@@ -68,21 +67,15 @@ describe('ShareSlide', () => {
       .mockImplementation(
         () => new Promise((resolve) => finish.push(() => resolve())),
       );
-    show();
-    const toggle = screen.getByRole('switch');
-    fireEvent.click(toggle);
-    fireEvent.click(toggle);
+    const showNames = show();
+    showNames(true);
+    showNames(false);
     await act(async () => [2, 0, 1].forEach((index) => finish[index]?.()));
     expect(context.drawImage).toHaveBeenCalledOnce();
     expect(context.drawImage.mock.lastCall[0]).toBe(
       vi.mocked(drawCard).mock.calls[2]?.[0],
     );
     vi.mocked(drawCard).mockResolvedValue();
-  });
-
-  it('has no switch when there is no project to show', () => {
-    show(testReport({ projects: [] }));
-    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('saves the picture under the name of the year', async () => {
@@ -144,13 +137,13 @@ describe('ShareSlide', () => {
 
   describe('text version of the card', () => {
     it('follows the privacy switch', () => {
-      show();
+      const showNames = show();
       expect(document.body.textContent).not.toContain('acme-api');
       expect(document.body.textContent).toContain('864 sessions');
       expect(document.body.textContent).toContain('2026-01-02 - 2026-11-28');
-      fireEvent.click(screen.getByRole('switch'));
+      showNames(true);
       expect(document.body.textContent).toContain('acme-api');
-      fireEvent.click(screen.getByRole('switch'));
+      showNames(false);
       expect(document.body.textContent).not.toContain('acme-api');
     });
   });

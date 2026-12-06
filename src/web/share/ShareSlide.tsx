@@ -3,35 +3,10 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { WrappedReport } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { cardModel, type CardModel } from './card-model.ts';
-import { drawCard } from './draw-card.ts';
-
-/** A fresh canvas for every model, so a slow drawing never shows up late. */
-async function printCard(model: CardModel): Promise<HTMLCanvasElement> {
-  const canvas = document.createElement('canvas');
-  await drawCard(canvas, model);
-  return canvas;
-}
-
-function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) {
-        resolve(blob);
-      } else {
-        reject(new Error('The browser made no PNG'));
-      }
-    }, 'image/png');
-  });
-}
+import { printCard, saveFile, toPng } from './files.ts';
 
 async function saveCard(model: CardModel, fileName: string): Promise<void> {
-  const blob = await toPng(await printCard(model));
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = fileName;
-  link.click();
-  // Safari still reads the address after the click.
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  saveFile(await toPng(await printCard(model)), fileName);
 }
 
 /** What the card shows, as text, so it follows the privacy switch. */
@@ -106,11 +81,16 @@ function CardPreview({
   );
 }
 
-export function ShareSlide({ report }: { report: WrappedReport }) {
+export function ShareSlide({
+  report,
+  showProjects,
+}: {
+  report: WrappedReport;
+  showProjects: boolean;
+}) {
   const i18n = useI18n();
   const { t } = i18n;
   const textId = useId();
-  const [showProjects, setShowProjects] = useState(false);
   const [failed, setFailed] = useState(false);
   const model = useMemo(
     () => cardModel(report, i18n, { showProjects }),
@@ -133,18 +113,6 @@ export function ShareSlide({ report }: { report: WrappedReport }) {
       <CardText model={model} id={textId} />
       <div className="share-text">
         <h2 className="poster-heading">{t('share.heading')}</h2>
-        {report.projects.length > 0 && (
-          <button
-            type="button"
-            className="share-switch"
-            role="switch"
-            aria-checked={showProjects}
-            onClick={() => setShowProjects(!showProjects)}
-          >
-            <span className="share-switch-track" aria-hidden="true" />
-            {t('share.switch')}
-          </button>
-        )}
         <button
           type="button"
           className="poster-button share-download"

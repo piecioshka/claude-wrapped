@@ -14,13 +14,15 @@ function i18n(): I18n {
   return renderHook(() => useI18n(), { wrapper: I18nProvider }).result.current;
 }
 
-function ids(report: WrappedReport): string[] {
-  return buildSlides(report, i18n()).map((slide) => slide.id);
+function ids(report: WrappedReport, showProjects = true): string[] {
+  return buildSlides(report, i18n(), { showProjects }).map((slide) => slide.id);
 }
 
 function show(id: string, report: WrappedReport): string {
   cleanup();
-  const slide = buildSlides(report, i18n()).find((item) => item.id === id);
+  const slide = buildSlides(report, i18n(), { showProjects: true }).find(
+    (item) => item.id === id,
+  );
   if (!slide) {
     throw new Error(`no slide ${id}`);
   }
@@ -59,6 +61,12 @@ describe('buildSlides', () => {
 
   it('gives the ten slides in order for a full report', () => {
     expect(ids(testReport())).toEqual(ALL);
+  });
+
+  it('leaves out the project ranking while project names are hidden', () => {
+    expect(ids(testReport(), false)).toEqual(
+      ALL.filter((id) => id !== 'projects'),
+    );
   });
 
   it.each<[string, Partial<WrappedReport>]>([

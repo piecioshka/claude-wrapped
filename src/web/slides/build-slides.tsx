@@ -14,11 +14,20 @@ import { ToolsSlide } from './ToolsSlide.tsx';
 
 export type Slide = StorySlide;
 
+export interface SlideOptions {
+  /** Hidden names leave out the slide that ranks the projects, and the card's line. */
+  showProjects: boolean;
+}
+
+interface PosterProps extends SlideOptions {
+  report: WrappedReport;
+}
+
 interface Entry {
   id: string;
   title: MessageKey;
-  hasData: (report: WrappedReport) => boolean;
-  Poster: (props: { report: WrappedReport }) => React.ReactNode;
+  hasData: (report: WrappedReport, options: SlideOptions) => boolean;
+  Poster: (props: PosterProps) => React.ReactNode;
 }
 
 const ENTRIES: Entry[] = [
@@ -49,7 +58,8 @@ const ENTRIES: Entry[] = [
   {
     id: 'projects',
     title: 'slide.projects.title',
-    hasData: (report) => report.projects.length > 0,
+    hasData: (report, { showProjects }) =>
+      showProjects && report.projects.length > 0,
     Poster: ProjectsSlide,
   },
   {
@@ -85,12 +95,16 @@ const ENTRIES: Entry[] = [
 ];
 
 /** The story in order; a slide without data is left out. */
-export function buildSlides(report: WrappedReport, i18n: I18n): Slide[] {
-  return ENTRIES.filter((entry) => entry.hasData(report)).map(
+export function buildSlides(
+  report: WrappedReport,
+  i18n: I18n,
+  options: SlideOptions,
+): Slide[] {
+  return ENTRIES.filter((entry) => entry.hasData(report, options)).map(
     ({ id, title, Poster }) => ({
       id,
       title: i18n.t(title),
-      render: () => <Poster report={report} />,
+      render: () => <Poster report={report} {...options} />,
     }),
   );
 }

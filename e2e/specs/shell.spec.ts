@@ -141,7 +141,9 @@ test.describe('layout', () => {
     await page.setViewportSize({ width: 400, height: 700 });
     await openStory(page);
     const story = await page.locator('.story').boundingBox();
-    expect(story).toEqual({ x: 0, y: 56, width: 400, height: 644 });
+    expect(story).toEqual({ x: 0, y: 56, width: 400, height: 588 });
+    const bar = await page.locator('.story-bar').boundingBox();
+    expect(bar).toEqual({ x: 0, y: 644, width: 400, height: 56 });
     await expectNoPageOverflow(page);
   });
 
@@ -159,10 +161,18 @@ test.describe('layout', () => {
         throw new Error('no story');
       }
       const gap = 24;
+      const barHeight = 56;
       expect(story.y).toBe(56 + gap);
-      expect(story.height).toBe(size.height - 56 - 2 * gap);
+      expect(story.height).toBe(size.height - 56 - 2 * gap - barHeight);
       expect(story.width).toBeCloseTo((story.height * 9) / 16, 0);
       expect(story.x + story.width / 2).toBeCloseTo(size.width / 2, 0);
+      const bar = await page.locator('.story-bar').boundingBox();
+      expect(bar).toEqual({
+        x: story.x,
+        y: story.y + story.height,
+        width: story.width,
+        height: barHeight,
+      });
       await expectNoPageOverflow(page);
     });
   }

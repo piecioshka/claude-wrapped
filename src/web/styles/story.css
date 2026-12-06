@@ -1,6 +1,13 @@
+.story-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .story {
   position: relative;
-  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
   container-type: size;
   background: var(--field);
   color: var(--ink);
@@ -9,13 +16,20 @@
 /* On a wide screen the story keeps the shape of a phone, centered on the page,
    so the posters stay readable instead of filling a whole monitor. */
 @media (min-width: 600px) and (min-aspect-ratio: 3 / 4) {
-  .story {
+  .story-shell {
     width: min(
       100% - 2 * var(--story-gap),
-      (100dvh - var(--topbar-height) - 2 * var(--story-gap)) * 9 / 16
+      (
+          100dvh - var(--topbar-height) - 2 * var(--story-gap) -
+            var(--story-foot)
+        ) *
+        9 / 16
     );
     height: calc(100% - 2 * var(--story-gap));
     margin: var(--story-gap) auto;
+  }
+
+  .story {
     border-radius: var(--radius);
     overflow: hidden;
   }
@@ -110,18 +124,111 @@
   container-type: size;
 }
 
-.story-controls {
-  position: absolute;
-  right: calc(var(--poster-margin) - 8px);
-  bottom: 0;
+/* Always under the story: the player on the left, sharing on the right. */
+.story-bar {
+  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   height: var(--story-foot);
+  padding: 0 var(--space-2);
 }
 
-.story-controls .icon-button:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--field);
+.story-controls,
+.story-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-3);
+}
+
+.share-button-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-menu {
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+/* Anchored to the share button, opening upwards; elsewhere it opens centered. */
+@supports (position-area: block-start) {
+  .share-menu:popover-open {
+    inset: auto;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block;
+    margin: 0 0 var(--space-1);
+  }
+}
+
+.share-menu-item {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.share-menu-item:hover,
+.share-menu-item:focus-visible {
+  background: var(--color-border);
+}
+
+.story-alert {
+  position: absolute;
+  right: var(--space-2);
+  bottom: 100%;
+  left: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 600;
+}
+
+/* The export lays a slide out here, off screen, at the size of a phone. */
+.export-stage {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  pointer-events: none;
+}
+
+.export-root {
+  width: 540px;
+  height: 960px;
+}
+
+.story.export-frame {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
 }
 
 .story :focus-visible {

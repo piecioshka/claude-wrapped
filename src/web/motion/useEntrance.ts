@@ -1,20 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { SlideClock } from './clock.ts';
 import { prefersReducedMotion } from './reduced-motion.ts';
 
-const ENTRANCE_MS = 1000;
+/** How long a slide takes to come in. */
+export const ENTRANCE_MS = 1000;
 
 function easeOut(time: number): number {
   return 1 - (1 - time) ** 4;
 }
 
+/** Entrance progress at a moment of a slide, from 0 to 1. */
+export function entranceAt(elapsedMs: number): number {
+  return easeOut(Math.min(1, Math.max(0, elapsedMs / ENTRANCE_MS)));
+}
+
 /** Runs once from 0 to 1 when a slide appears, then stays still. */
 export function useEntrance(): number {
+  const clock = useContext(SlideClock);
   const [progress, setProgress] = useState(() =>
     prefersReducedMotion() ? 1 : 0,
   );
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
+    if (clock !== null || prefersReducedMotion()) {
       return undefined;
     }
     const startedAt = performance.now();
@@ -26,7 +34,7 @@ export function useEntrance(): number {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [clock]);
 
-  return progress;
+  return clock === null ? progress : entranceAt(clock);
 }

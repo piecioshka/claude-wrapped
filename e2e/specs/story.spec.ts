@@ -91,6 +91,10 @@ test('tells the whole story of the fixture by keyboard, offline', async ({
     }
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Project names are hidden at first, which leaves out the projects slide.
+  await page.addInitScript(() =>
+    localStorage.setItem('claude-wrapped:projects', 'shown'),
+  );
   await page.goto('/');
   for (const [id, lines] of STORY) {
     const slide = page.locator(`.story-on-${id} .story-slide`);

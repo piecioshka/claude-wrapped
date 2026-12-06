@@ -14,9 +14,17 @@ const SLIDES = [
   'share',
 ];
 
+/** Project names are hidden at first; these tests walk through every slide. */
+async function showProjectNames(page: Page): Promise<void> {
+  await page.addInitScript(() =>
+    localStorage.setItem('claude-wrapped:projects', 'shown'),
+  );
+}
+
 /** Reduced motion starts the story paused and shows the final values. */
 async function openStill(page: Page, colorScheme: 'light' | 'dark') {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+  await showProjectNames(page);
   await page.goto('/');
   await expect(page.locator('.story')).toBeVisible();
 }

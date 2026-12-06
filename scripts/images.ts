@@ -14,12 +14,13 @@ const path = (name: string) =>
 
 const FRAMES = path('tmp/images');
 const TOPBAR = 56;
+/** The player and share bar below the story. */
+const BAR = 56;
 const SLIDES = [
   'intro',
   'activity',
   'tokens',
   'model',
-  'projects',
   'tools',
   'hours',
   'streak',
@@ -45,7 +46,7 @@ async function openStory(
   reducedMotion: 'reduce' | 'no-preference',
 ): Promise<Page> {
   const page = await browser.newPage({
-    viewport: { width: size.width, height: size.height + TOPBAR },
+    viewport: { width: size.width, height: size.height + TOPBAR + BAR },
     colorScheme: 'light',
     timezoneId: 'UTC',
     reducedMotion,

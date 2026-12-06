@@ -103,4 +103,32 @@ describe('Story', () => {
       vi.useRealTimers();
     }
   });
+
+  it('stays on the slide on screen when a slide before it comes or goes', () => {
+    const story = (slides: typeof SLIDES) => (
+      <I18nProvider>
+        <Story slides={slides} />
+      </I18nProvider>
+    );
+    const { rerender } = render(story(SLIDES));
+    fireEvent.keyDown(document, { key: 'End' });
+    expect(screen.getByRole('heading', { name: 'Body three' })).toBeTruthy();
+    rerender(story(SLIDES.filter(({ id }) => id !== 'two')));
+    expect(screen.getByRole('heading', { name: 'Body three' })).toBeTruthy();
+    rerender(story(SLIDES));
+    expect(screen.getByRole('heading', { name: 'Body three' })).toBeTruthy();
+  });
+
+  it('shows the extra actions in the bar below the story', () => {
+    render(
+      <I18nProvider>
+        <Story
+          slides={SLIDES}
+          actions={(index) => <button type="button">Share {index}</button>}
+        />
+      </I18nProvider>,
+    );
+    const bar = document.querySelector('.story-bar');
+    expect(bar?.textContent).toContain('Share 0');
+  });
 });
