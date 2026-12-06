@@ -1,13 +1,8 @@
-import { Download } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { WrappedReport } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { cardModel, type CardModel } from './card-model.ts';
-import { printCard, saveFile, toPng } from './files.ts';
-
-async function saveCard(model: CardModel, fileName: string): Promise<void> {
-  saveFile(await toPng(await printCard(model)), fileName);
-}
+import { printCard } from './files.ts';
 
 /** What the card shows, as text, so it follows the privacy switch. */
 function CardText({ model, id }: { model: CardModel; id: string }) {
@@ -96,12 +91,6 @@ export function ShareSlide({
     () => cardModel(report, i18n, { showProjects }),
     [report, i18n, showProjects],
   );
-  const download = () => {
-    saveCard(model, `claude-wrapped-${report.year}.png`).then(
-      () => setFailed(false),
-      () => setFailed(true),
-    );
-  };
   return (
     <div className="poster poster-share">
       <CardPreview
@@ -113,14 +102,6 @@ export function ShareSlide({
       <CardText model={model} id={textId} />
       <div className="share-text">
         <h2 className="poster-heading">{t('share.heading')}</h2>
-        <button
-          type="button"
-          className="poster-button share-download"
-          onClick={download}
-        >
-          <Download className="icon" size={20} aria-hidden="true" />
-          {t('share.download')}
-        </button>
         {failed && (
           <p className="share-error" role="alert">
             {t('share.error')}

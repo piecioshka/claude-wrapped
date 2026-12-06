@@ -67,7 +67,8 @@ async function compress(file: string): Promise<void> {
 
 async function saveCard(page: Page): Promise<void> {
   const download = page.waitForEvent('download');
-  await page.locator('.share-download').click();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('button', { name: 'This slide (PNG)' }).click();
   const card = path('docs/screenshots/card.png');
   await (await download).saveAs(card);
   await compress(card);

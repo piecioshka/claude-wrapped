@@ -125,7 +125,6 @@ export const en = {
   'share.gif': 'Animation (GIF)',
   'share.image': 'This slide (PNG)',
   'share.failed': 'Could not make the file. Try again, or pick another format.',
-  'share.download': 'Download PNG',
   'share.preview': 'Preview of the card',
   'share.error': 'Could not make the card. Try again, or reload the page.',
   'share.title': 'My {year} with Claude Code',

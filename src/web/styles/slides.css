@@ -577,12 +577,6 @@
   font-weight: 700;
 }
 
-.share-download {
-  min-height: 56px;
-  padding: 0 1.5rem;
-  font-size: var(--poster-note-size);
-}
-
 @container (max-aspect-ratio: 1) {
   .poster-share {
     grid-template: auto minmax(0, 1fr) var(--story-foot) / minmax(0, 1fr);
@@ -602,12 +596,5 @@
 
   .share-text {
     display: contents;
-  }
-
-  .share-download {
-    grid-row: 3;
-    place-self: center start;
-    min-height: 44px;
-    padding: 0 1rem;
   }
 }

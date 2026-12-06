@@ -154,7 +154,6 @@ export const pl: Messages & Record<string, string> = {
   'share.image': 'Ten slajd (PNG)',
   'share.failed':
     'Nie udało się zrobić pliku. Spróbuj jeszcze raz albo wybierz inny format.',
-  'share.download': 'Pobierz PNG',
   'share.preview': 'Podgląd karty',
   'share.error':
     'Nie udało się przygotować karty. Spróbuj jeszcze raz albo odśwież stronę.',

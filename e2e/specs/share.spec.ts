@@ -41,14 +41,17 @@ async function share(page: Page, format: string): Promise<Buffer> {
   });
 }
 
-test('saves the card as a PNG of 1080 x 1920 px', async ({ page }) => {
+test('saves the card as a PNG of 1080 x 1920 px from the last slide', async ({
+  page,
+}) => {
   const problems = watchErrors(page);
   await openStory(page);
   await page.keyboard.press('End');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PNG' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('button', { name: 'This slide (PNG)' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('claude-wrapped-2026.png');
+  expect(file.suggestedFilename()).toBe('claude-wrapped-2026-card.png');
   const png = await bytesOf(file);
   expect(png.readUInt32BE(PNG_SIZE_OFFSET)).toBe(1080);
   expect(png.readUInt32BE(PNG_SIZE_OFFSET + 4)).toBe(1920);

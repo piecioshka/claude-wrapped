@@ -1,11 +1,5 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, LANG_STORAGE_KEY } from '../i18n/index.tsx';
 import { testReport } from '../test-report.ts';
 import { drawCard } from './draw-card.ts';
@@ -28,22 +22,6 @@ function drawnProjects(): string[] | undefined {
 }
 
 describe('ShareSlide', () => {
-  const saved: string[] = [];
-
-  beforeEach(() => {
-    saved.length = 0;
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
-      (callback) => callback(new Blob(['png'])),
-    );
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
-      function click(this: HTMLAnchorElement) {
-        saved.push(this.download);
-      },
-    );
-    URL.createObjectURL = () => 'blob:card';
-    URL.revokeObjectURL = () => undefined;
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -78,13 +56,6 @@ describe('ShareSlide', () => {
     vi.mocked(drawCard).mockResolvedValue();
   });
 
-  it('saves the picture under the name of the year', async () => {
-    show();
-    fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
-    await waitFor(() => expect(saved).toEqual(['claude-wrapped-2026.png']));
-    expect(drawnProjects()).toEqual([]);
-  });
-
   describe('when something fails', () => {
     const complaint = /Could not make the card/;
 
@@ -94,34 +65,6 @@ describe('ShareSlide', () => {
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toMatch(complaint);
       expect(alert.textContent).toMatch(/try again|reload/i);
-    });
-
-    it('tells the user when the download cannot be drawn', async () => {
-      show();
-      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
-      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
-      expect((await screen.findByRole('alert')).textContent).toMatch(complaint);
-      expect(saved).toEqual([]);
-    });
-
-    it('tells the user when the browser makes no file', async () => {
-      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
-        (callback) => callback(null),
-      );
-      show();
-      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
-      expect((await screen.findByRole('alert')).textContent).toMatch(complaint);
-      expect(saved).toEqual([]);
-    });
-
-    it('clears the message after the next success', async () => {
-      show();
-      vi.mocked(drawCard).mockRejectedValueOnce(new Error('no canvas'));
-      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
-      await screen.findByRole('alert');
-      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
-      await waitFor(() => expect(saved).toHaveLength(1));
-      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('speaks Polish when that language is saved', async () => {
