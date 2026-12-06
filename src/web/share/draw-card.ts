@@ -7,13 +7,42 @@ import { setLine, type Box, type Line, type Part } from './card-type.ts';
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const COLUMN = { x: 56, width: WIDTH - 112 };
-// Phone stories put their own controls above 250 and below 1580 px, so only the
-// giant year, which the title repeats, reaches out there.
-const TITLE = { ...COLUMN, y: 250, height: 70 };
-const FIELD = { top: 344, bottom: 1440 };
-const INVITATION = { ...COLUMN, y: 1468, height: 26 };
-const COMMAND = { ...COLUMN, y: 1522, height: 52 };
-const YEAR_BASELINE = 208;
+const TITLE_HEIGHT = 70;
+const INVITATION_HEIGHT = 26;
+const COMMAND_HEIGHT = 52;
+/** Between the year and the captions next to it. */
+const BAND_GAP = 36;
+
+interface Layout {
+  title: Box;
+  field: { top: number; bottom: number };
+  invitation: Box;
+  command: Box;
+}
+
+/**
+ * The year shows half of its height at each edge; the captions and the field
+ * take everything between, so the numbers get the room.
+ */
+function layoutFor(band: number): Layout {
+  const title = { ...COLUMN, y: band + BAND_GAP, height: TITLE_HEIGHT };
+  const command = {
+    ...COLUMN,
+    y: HEIGHT - band - BAND_GAP - COMMAND_HEIGHT,
+    height: COMMAND_HEIGHT,
+  };
+  const invitation = {
+    ...COLUMN,
+    y: command.y - 28 - INVITATION_HEIGHT,
+    height: INVITATION_HEIGHT,
+  };
+  return {
+    title,
+    field: { top: title.y + TITLE_HEIGHT + 24, bottom: invitation.y - 28 },
+    invitation,
+    command,
+  };
+}
 const ROW_HEIGHT = 50;
 const SMALLEST_ROW = 26;
 /** Leaves the animal its room when the numbers are short. */
@@ -64,12 +93,19 @@ function drawMark(ctx: Context, id: ArchetypeId, box: Box, inks: Inks): void {
   ctx.restore();
 }
 
-/** The year leaves at the bottom edge and comes back at the top one. */
+/**
+ * The year, in its widest letters so it stays low, leaves at the bottom edge
+ * and comes back at the top one; each edge shows half of it.
+ */
 async function wrapYear(ctx: Context, year: string, inks: Inks) {
   const line = await setLine(ctx, [bold(year, inks.accent)]);
-  const height = line.heightAt(WIDTH, NARROWEST);
-  const box = { x: 0, y: YEAR_BASELINE - height, width: WIDTH, height };
-  return [line.fit(box), line.fit({ ...box, y: box.y + HEIGHT })];
+  const height = line.heightAt(WIDTH, WIDEST);
+  const band = height / 2;
+  const box = { x: 0, y: band - height, width: WIDTH, height };
+  return {
+    band,
+    prints: [line.fit(box), line.fit({ ...box, y: HEIGHT - band })],
+  };
 }
 
 /** Short lines grow towards the full column, long ones stay legible. */
@@ -104,7 +140,12 @@ function cardRows(model: CardModel, inks: Inks): Row[] {
 }
 
 /** Sets the numbers from the bottom of the field up; returns where they start. */
-async function setRows(ctx: Context, model: CardModel, inks: Inks) {
+async function setRows(
+  ctx: Context,
+  model: CardModel,
+  inks: Inks,
+  bottom: number,
+) {
   const prints: Promise<Print>[] = [];
   const rows = await Promise.all(
     cardRows(model, inks).map(async ({ parts, small }) => {
@@ -114,7 +155,7 @@ async function setRows(ctx: Context, model: CardModel, inks: Inks) {
         : { line, height: rowHeight(line), gap: { above: 0, below: 0 } };
     }),
   );
-  let y = FIELD.bottom - 6;
+  let y = bottom - 6;
   rows.reverse().forEach(({ line, height, gap }) => {
     // Room for descenders, which grow with the letters.
     y -= height * 1.36 + 13 + gap.below;
@@ -128,11 +169,11 @@ async function setRows(ctx: Context, model: CardModel, inks: Inks) {
 async function setHero(
   ctx: Context,
   { text, mark }: CardModel['hero'],
-  bottom: number,
+  { top: fieldTop, bottom }: { top: number; bottom: number },
   inks: Inks,
 ) {
   const line = await setLine(ctx, [bold(text, inks.ink)]);
-  const top = FIELD.top + 36;
+  const top = fieldTop + 36;
   const height = mark
     ? Math.max(150, line.heightAt(COLUMN.width, WIDEST))
     : Math.min(bottom - top, line.heightAt(COLUMN.width, NARROWEST));
@@ -144,6 +185,13 @@ async function setHero(
       drawMark(ctx, mark, { ...COLUMN, y: top, height: y - 28 - top }, inks);
     }
   };
+}
+
+function paintGround(ctx: Context, inks: Inks, field: Layout['field']): void {
+  ctx.fillStyle = inks.ink;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = inks.paper;
+  ctx.fillRect(0, field.top, WIDTH, field.bottom - field.top);
 }
 
 /** Prints the card on a canvas of 1080 x 1920 px. */
@@ -158,20 +206,19 @@ export async function drawCard(
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const inks = readInks();
-  const rows = await setRows(ctx, model, inks);
+  const year = await wrapYear(ctx, model.year, inks);
+  const { title, field, invitation, command } = layoutFor(year.band);
+  const rows = await setRows(ctx, model, inks, field.bottom);
   const caption = async (text: string, box: Box, gauge?: string) =>
     (await setLine(ctx, [bold(text, inks.paper)], gauge)).fit(box);
   const prints = await Promise.all([
-    ...(await wrapYear(ctx, model.year, inks)),
+    ...year.prints,
     ...rows.prints,
-    setHero(ctx, model.hero, rows.top - 40, inks),
-    caption(model.title, TITLE),
-    caption(model.invitation, INVITATION, '0'),
-    caption(model.command, COMMAND),
+    setHero(ctx, model.hero, { top: field.top, bottom: rows.top - 40 }, inks),
+    caption(model.title, title),
+    caption(model.invitation, invitation, '0'),
+    caption(model.command, command),
   ]);
-  ctx.fillStyle = inks.ink;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = inks.paper;
-  ctx.fillRect(0, FIELD.top, WIDTH, FIELD.bottom - FIELD.top);
+  paintGround(ctx, inks, field);
   prints.forEach((print) => print());
 }
