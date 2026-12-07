@@ -9,13 +9,29 @@
 
 <a href="docs/demo.gif"><img src="docs/demo-poster.png" width="320" alt="Claude wrote you 286 books: one slide of the story"></a>
 
-[▶️ Play the demo](docs/demo.gif), or watch your own:
+[▶️ Play the demo](docs/demo.gif), or [watch your own](#how-to-run-it-).
 
-```bash
-npx github:piecioshka/claude-wrapped
-```
+## How to run it 🚀
 
-No account, no API key, no upload. Your browser opens and the story starts. The first run can take a minute.
+1. Make sure you have [Node.js](https://nodejs.org) 22.13 or newer and Git, and that you have used [Claude Code](https://claude.com/claude-code) at least once in 2026.
+2. Open a terminal and run:
+
+   ```bash
+   npx github:piecioshka/claude-wrapped
+   ```
+
+3. Wait for your browser to open; the story starts by itself. The first run downloads and builds the app, so it can take a minute. If no browser opens, go to the address the terminal prints, e.g. `http://127.0.0.1:3000`.
+4. When you are done, press `Ctrl+C` in the terminal to stop it.
+
+No account, no API key, no upload.
+
+The report is kept for 12 hours, so the next run opens at once. Worked with Claude Code since then? Press the refresh button in the top bar, and the story is counted again.
+
+| Want to | Run |
+| --- | --- |
+| read another Claude Code folder | `CLAUDE_CONFIG_DIR=/path/to/.claude npx github:piecioshka/claude-wrapped` |
+| pick the port | `PORT=4000 npx github:piecioshka/claude-wrapped` |
+| keep the browser closed | `npx github:piecioshka/claude-wrapped --no-open` |
 
 ## Which one are you? 🔮
 
@@ -33,7 +49,7 @@ More than one fits? The mark you beat by the most wins. None yet? You get the cl
 
 ## A card to show off 🖼️
 
-The **Share** button below the story saves a 25-second video (MP4), an animated GIF or the slide on screen (PNG). The eye button next to it shows or hides your project names everywhere.
+The **Share** button below the story saves a 25-second video (MP4), an animated GIF or the slide on screen (PNG), or copies that slide to the clipboard, ready to paste into a chat or a post. On the last slide the picture is the card. The eye button next to it shows or hides your project names everywhere.
 
 <table>
   <tr>
@@ -49,6 +65,8 @@ The **Share** button below the story saves a 25-second video (MP4), an animated 
 - 🎬 A story, not a dashboard _(it plays by itself; pause, skip and go back whenever you like)_
 - 📱 A card that fits a phone story _(PNG, 1080x1920)_
 - 🎞️ Share the whole story as a video or a GIF, or one slide as a picture _(MP4 1080x1920, made in your browser)_
+- 📋 Copy a slide or the card straight to the clipboard _(paste it anywhere, no file to look for)_
+- 🔄 Fresh numbers on demand _(one button in the top bar counts your year again)_
 - 🙈 Project names stay hidden _(until you show them; one switch covers the story, the card and every file)_
 - 📏 Honest numbers _(only tokens Claude wrote, no guessed months, dates on every slide with data)_
 - 🌍 English and Polish
@@ -69,12 +87,7 @@ Claude Code deletes transcripts after 30 days by default, and your tokens, proje
 
 Claude Wrapped reads the Claude Code folder on your disk (`~/.claude`) and shows the result on a page that never leaves this computer. Nothing is uploaded, and no AI model reads your conversations to make the story.
 
-The finished report, project names included, is saved in `~/.cache/claude-wrapped/report.json`. Delete it whenever you like. On a shared computer, other accounts can open the page while Claude Wrapped is running.
-
-## Requirements 🧰
-
-- [Claude Code](https://claude.com/claude-code), used at least once in 2026
-- [Node.js](https://nodejs.org) 22.13 or newer, and Git
+The finished report, project names included, is saved in `~/.cache/claude-wrapped/report.json` and kept for 12 hours. Delete it whenever you like. On a shared computer, other accounts can open the page while Claude Wrapped is running.
 
 ## Contributing 🤝
 
