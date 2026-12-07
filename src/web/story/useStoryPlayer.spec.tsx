@@ -54,6 +54,19 @@ describe('useStoryPlayer', () => {
       expect(result.current.index).toBe(1);
     });
 
+    it('gives a slide its full time again after going back from the end', () => {
+      const { result } = render(3);
+      act(() => vi.advanceTimersByTime(SLIDE_DURATION_MS));
+      act(() => vi.advanceTimersByTime(SLIDE_DURATION_MS));
+      expect(result.current.index).toBe(2);
+      press('ArrowLeft');
+      expect(result.current.index).toBe(1);
+      act(() => vi.advanceTimersByTime(SLIDE_DURATION_MS - 1));
+      expect(result.current.index).toBe(1);
+      press('ArrowLeft');
+      expect(result.current.index).toBe(0);
+    });
+
     it('stops on the last slide', () => {
       const { result } = render(2);
       act(() => vi.advanceTimersByTime(SLIDE_DURATION_MS * 5));

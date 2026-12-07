@@ -47,24 +47,23 @@ function isPressable(target: EventTarget | null): boolean {
   );
 }
 
-/** Slide index, auto advance and keyboard control of the story. */
-export function useStoryPlayer({ count, dialogOpen }: Options): StoryPlayer {
-  const last = Math.max(0, count - 1);
-  const [rawIndex, setIndex] = useState(0);
-  const [userPaused, setUserPaused] = useState(prefersReducedMotion);
-  const hidden = useDocumentHidden();
-  const index = Math.min(rawIndex, last);
-  const held = userPaused || hidden || dialogOpen;
-  const running = !held && index < last;
+/** Moves to the next slide when its time is up; a pause keeps the time left. */
+function useAutoAdvance(
+  index: number,
+  running: boolean,
+  setIndex: (index: number) => void,
+): void {
   // Time left on the slide, so a pause resumes where it stopped.
   const remaining = useRef({ index: 0, ms: SLIDE_DURATION_MS });
+
+  // Every visit gets the full time, also a return to a slide that ran out.
+  useEffect(() => {
+    remaining.current = { index, ms: SLIDE_DURATION_MS };
+  }, [index]);
 
   useEffect(() => {
     if (!running) {
       return undefined;
-    }
-    if (remaining.current.index !== index) {
-      remaining.current = { index, ms: SLIDE_DURATION_MS };
     }
     const startedAt = Date.now();
     const timer = setTimeout(() => setIndex(index + 1), remaining.current.ms);
@@ -75,6 +74,18 @@ export function useStoryPlayer({ count, dialogOpen }: Options): StoryPlayer {
       }
     };
   }, [index, running]);
+}
+
+/** Slide index, auto advance and keyboard control of the story. */
+export function useStoryPlayer({ count, dialogOpen }: Options): StoryPlayer {
+  const last = Math.max(0, count - 1);
+  const [rawIndex, setIndex] = useState(0);
+  const [userPaused, setUserPaused] = useState(prefersReducedMotion);
+  const hidden = useDocumentHidden();
+  const index = Math.min(rawIndex, last);
+  const held = userPaused || hidden || dialogOpen;
+  const running = !held && index < last;
+  useAutoAdvance(index, running, setIndex);
 
   const goTo = useCallback(
     (target: number) => setIndex(Math.min(Math.max(0, target), last)),
