@@ -8,6 +8,7 @@ const SHORTCUTS: { keys: string[]; label: MessageKey }[] = [
   { keys: ['Space'], label: 'shortcuts.pause' },
   { keys: ['Home'], label: 'shortcuts.first' },
   { keys: ['End'], label: 'shortcuts.last' },
+  { keys: ['S'], label: 'shortcuts.share' },
   { keys: ['?'], label: 'shortcuts.help' },
 ];
 

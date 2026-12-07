@@ -134,6 +134,7 @@
   gap: var(--space-2);
   height: var(--story-foot);
   padding: 0 var(--space-2);
+  container-type: inline-size;
 }
 
 .story-controls,
@@ -156,6 +157,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.share-button-key {
+  padding: 0 var(--space-1);
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+/* The hint goes first when the bar is short, so the label stays whole. */
+@media (hover: none) {
+  .share-button-key {
+    display: none;
+  }
+}
+
+@container (max-width: 360px) {
+  .share-button-key {
+    display: none;
+  }
 }
 
 .share-menu {

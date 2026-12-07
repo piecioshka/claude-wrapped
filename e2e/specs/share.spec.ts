@@ -145,3 +145,19 @@ test.describe('with clipboard access', () => {
     expect(problems).toEqual([]);
   });
 });
+
+test('opens the share menu with S and lists it among the shortcuts', async ({
+  page,
+}) => {
+  await openStory(page);
+  const first = page.getByRole('button', { name: 'Video (MP4)' });
+  await page.keyboard.press('s');
+  await expect(first).toBeVisible();
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(first).toBeHidden();
+  await page.keyboard.press('?');
+  await expect(page.getByRole('dialog')).toContainText('Open the share menu');
+  await page.keyboard.press('s');
+  await expect(first).toBeHidden();
+});
