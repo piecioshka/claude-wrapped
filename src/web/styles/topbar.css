@@ -31,6 +31,31 @@
   margin-left: auto;
 }
 
+/* Icon and words: the button says what it does at a glance. */
+.refresh-button {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.refresh-button:disabled {
+  cursor: progress;
+}
+
 .refresh-failed {
   color: var(--vermilion);
 }

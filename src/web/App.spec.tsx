@@ -39,13 +39,15 @@ describe('App', () => {
     expect(
       await screen.findByRole(
         'button',
-        { name: /^Could not refresh.*read 2026-12-01 09:05.*Try again/ },
+        {
+          name: /^Refresh data\. The last refresh failed.*read 2026-12-01 09:05/,
+        },
         { timeout: 2000 },
       ),
     ).toBeTruthy();
     expect(
       within(screen.getByRole('banner')).getByRole('status').textContent,
-    ).toMatch(/Could not refresh/);
+    ).toMatch(/The last refresh failed/);
     expect(screen.queryByText('Something went wrong')).toBeNull();
   });
 

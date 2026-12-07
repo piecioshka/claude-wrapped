@@ -9,8 +9,9 @@ export const pl: Messages & Record<string, string> = {
   'topbar.github': `${APP.name} na GitHubie`,
   'topbar.refresh': 'Odśwież dane (odczytane {time})',
   'topbar.refreshing': 'Odświeżanie…',
+  'topbar.refreshLabel': 'Odśwież dane',
   'topbar.refreshFailed':
-    'Nie udało się odświeżyć. To poprzednie dane (odczytane {time}). Spróbuj ponownie',
+    'Odśwież dane. Ostatnie odświeżanie się nie udało, to poprzednie dane (odczytane {time})',
   'story.label': 'Twój rok z Claude Code',
   'story.progress': 'Slajd {current} z {total}',
   'story.previous': 'Wstecz',

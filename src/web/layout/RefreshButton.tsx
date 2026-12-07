@@ -28,7 +28,7 @@ export function RefreshButton({
     <>
       <button
         type="button"
-        className={failed ? 'icon-button refresh-failed' : 'icon-button'}
+        className={failed ? 'refresh-button refresh-failed' : 'refresh-button'}
         aria-label={label}
         title={label}
         disabled={refreshing}
@@ -40,6 +40,9 @@ export function RefreshButton({
           size={20}
           aria-hidden="true"
         />
+        <span className="refresh-label" aria-hidden="true">
+          {t(refreshing ? 'topbar.refreshing' : 'topbar.refreshLabel')}
+        </span>
       </button>
       <span className="visually-hidden" role="status">
         {failed && !refreshing ? label : ''}

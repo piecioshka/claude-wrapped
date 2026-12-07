@@ -8,8 +8,9 @@ export const en = {
   'topbar.github': `${APP.name} on GitHub`,
   'topbar.refresh': 'Refresh data (read {time})',
   'topbar.refreshing': 'Refreshing…',
+  'topbar.refreshLabel': 'Refresh data',
   'topbar.refreshFailed':
-    'Could not refresh. This is the previous data (read {time}). Try again',
+    'Refresh data. The last refresh failed; this is the previous data (read {time})',
   'story.label': 'Your year with Claude Code',
   'story.progress': 'Slide {current} of {total}',
   'story.previous': 'Previous',
