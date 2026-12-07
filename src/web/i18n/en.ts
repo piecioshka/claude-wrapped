@@ -124,6 +124,8 @@ export const en = {
   'share.video': 'Video (MP4)',
   'share.gif': 'Animation (GIF)',
   'share.image': 'This slide (PNG)',
+  'share.copy': 'Copy this slide',
+  'share.copied': 'Picture copied. Paste it where you share.',
   'share.failed': 'Could not make the file. Try again, or pick another format.',
   'share.preview': 'Preview of the card',
   'share.error': 'Could not make the card. Try again, or reload the page.',

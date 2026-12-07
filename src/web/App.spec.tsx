@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReportState } from '../shared/report.ts';
 import { App } from './App.tsx';
@@ -43,7 +43,9 @@ describe('App', () => {
         { timeout: 2000 },
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/Could not refresh/);
+    expect(
+      within(screen.getByRole('banner')).getByRole('status').textContent,
+    ).toMatch(/Could not refresh/);
     expect(screen.queryByText('Something went wrong')).toBeNull();
   });
 

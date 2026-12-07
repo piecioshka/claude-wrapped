@@ -20,6 +20,22 @@ export function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+/** The browser can put a picture on the clipboard. */
+export function canCopyImage(): boolean {
+  return (
+    typeof ClipboardItem !== 'undefined' &&
+    typeof navigator.clipboard?.write === 'function'
+  );
+}
+
+/**
+ * Puts a PNG on the clipboard. Call it straight from the click: Safari only
+ * allows the write inside the gesture, so the picture comes as a promise.
+ */
+export function copyImage(png: Promise<Blob>): Promise<void> {
+  return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+}
+
 /** Hands a file to the browser as a download. */
 export function saveFile(blob: Blob, fileName: string): void {
   const link = document.createElement('a');

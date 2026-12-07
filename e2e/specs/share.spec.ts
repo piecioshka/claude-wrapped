@@ -122,3 +122,26 @@ test('saves the story as an MP4 video', async ({ page }) => {
   expect(video.subarray(4, 8).toString('latin1')).toBe('ftyp');
   expect(problems).toEqual([]);
 });
+
+test.describe('with clipboard access', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('copies the card as a PNG of 1080 x 1920 px', async ({ page }) => {
+    const problems = watchErrors(page);
+    await openStory(page);
+    await page.keyboard.press('End');
+    await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('button', { name: 'Copy this slide' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: /copied/ }),
+    ).toHaveText('Picture copied. Paste it where you share.');
+    const size = await page.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      const blob = await item?.getType('image/png');
+      const bitmap = await createImageBitmap(blob ?? new Blob());
+      return [bitmap.width, bitmap.height];
+    });
+    expect(size).toEqual([1080, 1920]);
+    expect(problems).toEqual([]);
+  });
+});

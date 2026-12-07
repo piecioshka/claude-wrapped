@@ -152,6 +152,8 @@ export const pl: Messages & Record<string, string> = {
   'share.video': 'Wideo (MP4)',
   'share.gif': 'Animacja (GIF)',
   'share.image': 'Ten slajd (PNG)',
+  'share.copy': 'Kopiuj ten slajd',
+  'share.copied': 'Obrazek skopiowany. Wklej go tam, gdzie udostępniasz.',
   'share.failed':
     'Nie udało się zrobić pliku. Spróbuj jeszcze raz albo wybierz inny format.',
   'share.preview': 'Podgląd karty',

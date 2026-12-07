@@ -4,7 +4,7 @@ import type { WrappedReport } from '../../shared/report.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { ENTRANCE_MS } from '../motion/useEntrance.ts';
 import { cardModel } from '../share/card-model.ts';
-import { printCard, saveFile, toPng } from '../share/files.ts';
+import { copyImage, printCard, saveFile, toPng } from '../share/files.ts';
 import type { StorySlide } from '../story/Story.tsx';
 import type { StoryEncoder } from './encoders.ts';
 import { ExportStage, type StageFrame } from './ExportStage.tsx';
@@ -16,7 +16,7 @@ import {
 } from './snapshot.ts';
 import { printedAt, storyShots, type Shot } from './timeline.ts';
 
-export type ExportKind = 'video' | 'gif' | 'image';
+export type ExportKind = 'video' | 'gif' | 'image' | 'copy';
 
 interface ExportInput {
   report: WrappedReport;
@@ -31,6 +31,8 @@ export interface StoryExport {
   /** 0..1 of the work done. */
   progress: number;
   failed: boolean;
+  /** The last run put a picture on the clipboard. */
+  copied: boolean;
   run: (kind: ExportKind) => void;
   stage: ReactNode;
 }
@@ -68,6 +70,7 @@ export function useStoryExport({
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [frame, setFrame] = useState<StageFrame | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -132,6 +135,12 @@ export function useStoryExport({
   const make = async (kind: ExportKind) => {
     const canvas = blankCanvas();
     const base = `claude-wrapped-${report.year}`;
+    if (kind === 'copy') {
+      // No await before the write: it must start inside the click.
+      await copyImage(picture(canvas).then(({ blob }) => blob));
+      setCopied(true);
+      return;
+    }
     if (kind === 'image') {
       const { blob, name } = await picture(canvas);
       saveFile(blob, `${base}-${name}.png`);
@@ -155,6 +164,7 @@ export function useStoryExport({
     setBusy(kind);
     setProgress(0);
     setFailed(false);
+    setCopied(false);
     make(kind)
       .catch(() => setFailed(true))
       .finally(() => {
@@ -164,5 +174,5 @@ export function useStoryExport({
   };
 
   const stage = frame ? <ExportStage frame={frame} ref={stageRef} /> : null;
-  return { busy, progress, failed, run, stage };
+  return { busy, progress, failed, copied, run, stage };
 }

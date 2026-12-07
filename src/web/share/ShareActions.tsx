@@ -3,13 +3,19 @@ import { useId, useRef } from 'react';
 import type { WrappedReport } from '../../shared/report.ts';
 import { useStoryExport, type ExportKind } from '../export/useStoryExport.tsx';
 import { useI18n, type MessageKey } from '../i18n/index.tsx';
+import { canCopyImage } from './files.ts';
 import type { StorySlide } from '../story/Story.tsx';
 
 const FORMATS: { kind: ExportKind; label: MessageKey }[] = [
   { kind: 'video', label: 'share.video' },
   { kind: 'gif', label: 'share.gif' },
   { kind: 'image', label: 'share.image' },
+  { kind: 'copy', label: 'share.copy' },
 ];
+
+function offered({ kind }: { kind: ExportKind }): boolean {
+  return kind !== 'copy' || canCopyImage();
+}
 
 interface ShareActionsProps {
   report: WrappedReport;
@@ -78,7 +84,7 @@ export function ShareActions({
         <span className="share-button-label">{label}</span>
       </button>
       <div className="share-menu" id={menuId} ref={menuRef} popover="auto">
-        {FORMATS.map(({ kind, label: item }) => (
+        {FORMATS.filter(offered).map(({ kind, label: item }) => (
           <button
             key={kind}
             type="button"
@@ -89,6 +95,9 @@ export function ShareActions({
           </button>
         ))}
       </div>
+      <p className="visually-hidden" role="status">
+        {share.copied ? t('share.copied') : ''}
+      </p>
       {share.failed && (
         <p className="story-alert" role="alert">
           {t('share.failed')}

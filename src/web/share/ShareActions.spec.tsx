@@ -10,6 +10,7 @@ const exporting = vi.hoisted(() => ({
     busy: null,
     progress: 0,
     failed: false,
+    copied: false,
     run: () => undefined,
     stage: null,
   } as StoryExport,
@@ -37,7 +38,13 @@ function show(report = testReport(), showProjects = false) {
 
 describe('ShareActions', () => {
   afterEach(() => {
-    exporting.state = { ...exporting.state, busy: null, failed: false };
+    exporting.state = {
+      ...exporting.state,
+      busy: null,
+      failed: false,
+      copied: false,
+    };
+    vi.unstubAllGlobals();
   });
 
   it('switches project names and says whether they are shown', () => {
@@ -62,6 +69,34 @@ describe('ShareActions', () => {
       fireEvent.click(screen.getByRole('button', { name, hidden: true })),
     );
     expect(run.mock.calls).toEqual([['video'], ['gif'], ['image']]);
+  });
+
+  it('copies the slide when the browser can write pictures to the clipboard', () => {
+    const run = vi.fn();
+    exporting.state = { ...exporting.state, run };
+    vi.stubGlobal('ClipboardItem', class {});
+    vi.stubGlobal('navigator', { clipboard: { write: vi.fn() } });
+    show();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Copy this slide', hidden: true }),
+    );
+    expect(run).toHaveBeenCalledWith('copy');
+  });
+
+  it('leaves out copying where the clipboard takes no pictures', () => {
+    vi.stubGlobal('ClipboardItem', undefined);
+    show();
+    expect(
+      screen.queryByRole('button', { name: 'Copy this slide', hidden: true }),
+    ).toBeNull();
+  });
+
+  it('says when the picture is on the clipboard', () => {
+    exporting.state = { ...exporting.state, copied: true };
+    show();
+    expect(screen.getByRole('status').textContent).toBe(
+      'Picture copied. Paste it where you share.',
+    );
   });
 
   it('keeps the same verb while it works and tells how far it is', () => {
