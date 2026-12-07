@@ -10,12 +10,17 @@
     "email": "piecioshka@gmail.com",
     "url": "https://piecioshka.pl/"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/piecioshka/claude-wrapped.git"
+  },
   "bin": {
     "claude-wrapped": "bin/claude-wrapped.js"
   },
   "files": [
     "bin/",
-    "dist/"
+    "dist/",
+    "!**/*.spec.*"
   ],
   "scripts": {
     "clear": "rm -rf dist/ coverage/ playwright-report/ test-results/",
