@@ -102,9 +102,9 @@ describe('buildSlides', () => {
     expect(show(id, testReport())).toContain(range);
   });
 
-  it('shows when the data was read and a Refresh button on the intro', () => {
-    expect(show('intro', testReport())).toContain('2026-12-01 09:05');
-    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
+  it('keeps the intro free of controls', () => {
+    show('intro', testReport());
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('renders tools without skills', () => {

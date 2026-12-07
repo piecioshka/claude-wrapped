@@ -31,14 +31,20 @@ describe('App', () => {
   it('keeps the story and says so when a refresh fails', async () => {
     answers.push({ status: 'ready', report: testReport() });
     render(<App />);
-    const refresh = await screen.findByRole('button', { name: 'Refresh' });
+    const refresh = await screen.findByRole('button', {
+      name: /^Refresh data/,
+    });
     answers.push(new Error('offline'));
     fireEvent.click(refresh);
     expect(
-      await screen.findByText(/Could not refresh/, {}, { timeout: 2000 }),
+      await screen.findByRole(
+        'button',
+        { name: /^Could not refresh.*read 2026-12-01 09:05.*Try again/ },
+        { timeout: 2000 },
+      ),
     ).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/Could not refresh/);
     expect(screen.queryByText('Something went wrong')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
   });
 
   it('shows the failure screen only when there is no report', async () => {

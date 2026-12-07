@@ -48,10 +48,13 @@ test.describe('topbar', () => {
     expect((await topbar.boundingBox())?.height).toBe(56);
     await expect(page.locator('h1')).toHaveText('Claude Wrapped');
     const labels = await page
-      .locator('.topbar-actions > *')
+      .locator('.topbar-actions > :is(button, a)')
       .evaluateAll((items) =>
         items.map((item) => item.getAttribute('aria-label')),
       );
+    expect(labels.shift()).toMatch(
+      /^Refresh data \(read \d{4}-\d\d-\d\d \d\d:\d\d\)$/,
+    );
     expect(labels).toEqual([
       'Language: English. Switch to Polski',
       'Switch to dark theme',
@@ -83,7 +86,9 @@ test.describe('topbar', () => {
 
   test('refreshes without leaving the story', async ({ page }) => {
     await openStory(page);
-    const refresh = page.getByRole('button', { name: /^Refresh/ });
+    const refresh = page
+      .getByRole('banner')
+      .getByRole('button', { name: /^Refresh data/ });
     const posted = page.waitForRequest(
       (request) =>
         request.url().endsWith('/api/refresh') && request.method() === 'POST',
@@ -93,7 +98,7 @@ test.describe('topbar', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: INTRO }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+    await expect(refresh).toBeEnabled();
   });
 });
 

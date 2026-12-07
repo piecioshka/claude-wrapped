@@ -3,8 +3,10 @@ import { APP } from '../../shared/app.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { useTheme } from '../theme/useTheme.ts';
 import { GithubIcon } from './GithubIcon.tsx';
+import { RefreshButton, type RefreshControl } from './RefreshButton.tsx';
 
-export function Topbar() {
+/** `refresh` is given only while a report is on screen. */
+export function Topbar({ refresh }: { refresh?: RefreshControl | null }) {
   const { t, lang, setLang } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const themeLabel = t(
@@ -22,6 +24,7 @@ export function Topbar() {
       />
       <h1 className="topbar-title">{t('app.name')}</h1>
       <div className="topbar-actions">
+        {refresh ? <RefreshButton {...refresh} /> : null}
         <button
           type="button"
           className="icon-button"

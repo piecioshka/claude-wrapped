@@ -31,6 +31,10 @@
   margin-left: auto;
 }
 
+.refresh-failed {
+  color: var(--vermilion);
+}
+
 @media (max-width: 480px) {
   .topbar {
     padding: 0 var(--space-2);

@@ -219,34 +219,6 @@
   }
 }
 
-/* Intro */
-.intro-foot {
-  gap: 0.25rem 1rem;
-}
-
-.intro-read {
-  margin: 0;
-}
-
-.poster-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 40px;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 0;
-  background: var(--ink);
-  color: var(--field);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.poster-button:disabled {
-  cursor: progress;
-}
-
 /* Tokens */
 .shelf {
   flex: 0.6 1 0;
@@ -392,13 +364,6 @@
 
   .poster > .ranked .ranked-row:first-child {
     font-size: calc(var(--ranked-size) * 1.7);
-  }
-
-  .intro-foot {
-    flex-flow: column-reverse nowrap;
-    align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0 0 8px;
   }
 }
 
