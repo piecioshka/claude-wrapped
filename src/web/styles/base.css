@@ -96,9 +96,13 @@ body {
   opacity: 0.6;
 }
 
+/* Color emoji draw the flag in the upper part of the line box, so the glyph
+   is nudged down to share the optical center of the 20 px line icons. */
 .flag {
+  display: block;
   font-size: 1.25rem;
   line-height: 1;
+  transform: translateY(0.15em);
 }
 
 .icon-spin {
